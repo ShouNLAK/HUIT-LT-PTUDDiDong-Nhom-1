@@ -411,32 +411,52 @@ class DieuKhienUngTuyen {
         moTaMoc =
             'Lịch hẹn ${DinhDang.dinhDangNgayGio(ngayPhongVan)} (${hinhThucPhongVan.trim()}) tại ${diaDiemPhongVan.trim()}';
       }
-      List<MocLichSuTrangThai> lichSuMoi = themMocLichSuAnToan(
-        don.lichSuHienThi,
-        MocLichSuTrangThai(
-          maTrangThai: trangThaiMoi.ma,
-          tieuDe: 'Cập nhật: ${trangThaiMoi.tenHienThi}',
-          moTa: moTaMoc,
-          nguoiThucHien: don.tenCongTy,
-          thoiGian: DateTime.now(),
-        ),
-      );
-      Map<String, dynamic> capNhat = {
-        'trangThai': trangThaiMoi.ma,
-        if (ngayPhongVan != null) 'ngayPhongVan': ngayPhongVan.toIso8601String(),
-        if (hinhThucPhongVan.trim().isNotEmpty)
-          'hinhThucPhongVan': hinhThucPhongVan.trim(),
-        if (diaDiemPhongVan.trim().isNotEmpty)
-          'diaDiemPhongVan': diaDiemPhongVan.trim(),
-        'ghiChuNhaTuyenDung': ghiChuNhaTuyenDung.trim(),
-        if (trangThaiMoi == TrangThaiDon.phongVan) ...{
-          'phanHoiPhongVan': PhanHoiPhongVan.chuaPhanHoi.ma,
-          'ghiChuPhanHoiPhongVan': '',
-          'deXuatNgayPhongVan': null,
-        },
-        'lichSuTrangThai': lichSuMoi.map((e) => e.toMap()).toList(),
-      };
-      await _db.collection('don_ung_tuyen').doc(don.maDon).update(capNhat);
+      DocumentReference<Map<String, dynamic>> ref = _db
+          .collection('don_ung_tuyen')
+          .doc(don.maDon);
+      // Đọc đơn mới nhất trong transaction để không ghi đè mốc lịch sử
+      // do bên kia vừa thêm (màn hình có thể đang giữ bản chụp cũ).
+      await _db.runTransaction((giaoDich) async {
+        DocumentSnapshot<Map<String, dynamic>> snap = await giaoDich.get(ref);
+        if (!snap.exists || snap.data() == null) {
+          throw StateError('Đơn ứng tuyển không còn tồn tại.');
+        }
+        DonUngTuyen donMoiNhat = DonUngTuyen.fromMap(snap.data()!);
+        if (donMoiNhat.trangThai == TrangThaiDon.daRut) {
+          throw StateError('Ứng viên đã rút đơn này.');
+        }
+        if (!donMoiNhat.trangThai.coTheChuyenSang(trangThaiMoi)) {
+          throw StateError(
+            'Đơn đã ở trạng thái "${donMoiNhat.trangThai.tenHienThi}", không thể chuyển sang "${trangThaiMoi.tenHienThi}".',
+          );
+        }
+        List<MocLichSuTrangThai> lichSuMoi = themMocLichSuAnToan(
+          donMoiNhat.lichSuHienThi,
+          MocLichSuTrangThai(
+            maTrangThai: trangThaiMoi.ma,
+            tieuDe: 'Cập nhật: ${trangThaiMoi.tenHienThi}',
+            moTa: moTaMoc,
+            nguoiThucHien: don.tenCongTy,
+            thoiGian: DateTime.now(),
+          ),
+        );
+        giaoDich.update(ref, {
+          'trangThai': trangThaiMoi.ma,
+          if (ngayPhongVan != null)
+            'ngayPhongVan': ngayPhongVan.toIso8601String(),
+          if (hinhThucPhongVan.trim().isNotEmpty)
+            'hinhThucPhongVan': hinhThucPhongVan.trim(),
+          if (diaDiemPhongVan.trim().isNotEmpty)
+            'diaDiemPhongVan': diaDiemPhongVan.trim(),
+          'ghiChuNhaTuyenDung': ghiChuNhaTuyenDung.trim(),
+          if (trangThaiMoi == TrangThaiDon.phongVan) ...{
+            'phanHoiPhongVan': PhanHoiPhongVan.chuaPhanHoi.ma,
+            'ghiChuPhanHoiPhongVan': '',
+            'deXuatNgayPhongVan': null,
+          },
+          'lichSuTrangThai': lichSuMoi.map((e) => e.toMap()).toList(),
+        });
+      });
 
       String tieuDeTb = 'Cập nhật đơn ứng tuyển';
       String noiDungTb = 'Hồ sơ vị trí ${don.tieuDeViecLam} đã được cập nhật.';
@@ -472,6 +492,8 @@ class DieuKhienUngTuyen {
         );
       } catch (_) {}
       return null;
+    } on StateError catch (loi) {
+      return loi.message;
     } catch (loi) {
       return _thongBaoLoiFirestore('Không thể cập nhật trạng thái', loi);
     }
@@ -515,21 +537,38 @@ class DieuKhienUngTuyen {
         String gio = DinhDang.dinhDangNgayGio(deXuatNgayMoi);
         moTa = moTa.isEmpty ? 'Đề xuất lúc $gio' : 'Đề xuất lúc $gio - $moTa';
       }
-      List<MocLichSuTrangThai> lichSuMoi = themMocLichSuAnToan(
-        don.lichSuHienThi,
-        MocLichSuTrangThai(
-          maTrangThai: TrangThaiDon.phongVan.ma,
-          tieuDe: 'Ứng viên phản hồi: ${phanHoi.tenHienThi}',
-          moTa: moTa,
-          nguoiThucHien: don.tenUngVien,
-          thoiGian: DateTime.now(),
-        ),
-      );
-      await _db.collection('don_ung_tuyen').doc(don.maDon).update({
-        'phanHoiPhongVan': phanHoi.ma,
-        'ghiChuPhanHoiPhongVan': ghiChu.trim(),
-        'deXuatNgayPhongVan': deXuatNgayMoi?.toIso8601String(),
-        'lichSuTrangThai': lichSuMoi.map((e) => e.toMap()).toList(),
+      DocumentReference<Map<String, dynamic>> ref = _db
+          .collection('don_ung_tuyen')
+          .doc(don.maDon);
+      // Đọc đơn mới nhất trong transaction để không ghi đè mốc lịch sử
+      // nhà tuyển dụng vừa thêm.
+      await _db.runTransaction((giaoDich) async {
+        DocumentSnapshot<Map<String, dynamic>> snap = await giaoDich.get(ref);
+        if (!snap.exists || snap.data() == null) {
+          throw StateError('Đơn ứng tuyển không còn tồn tại.');
+        }
+        DonUngTuyen donMoiNhat = DonUngTuyen.fromMap(snap.data()!);
+        if (donMoiNhat.trangThai != TrangThaiDon.phongVan) {
+          throw StateError(
+            'Đơn đã chuyển sang "${donMoiNhat.trangThai.tenHienThi}", không còn chờ phản hồi lịch phỏng vấn.',
+          );
+        }
+        List<MocLichSuTrangThai> lichSuMoi = themMocLichSuAnToan(
+          donMoiNhat.lichSuHienThi,
+          MocLichSuTrangThai(
+            maTrangThai: TrangThaiDon.phongVan.ma,
+            tieuDe: 'Ứng viên phản hồi: ${phanHoi.tenHienThi}',
+            moTa: moTa,
+            nguoiThucHien: don.tenUngVien,
+            thoiGian: DateTime.now(),
+          ),
+        );
+        giaoDich.update(ref, {
+          'phanHoiPhongVan': phanHoi.ma,
+          'ghiChuPhanHoiPhongVan': ghiChu.trim(),
+          'deXuatNgayPhongVan': deXuatNgayMoi?.toIso8601String(),
+          'lichSuTrangThai': lichSuMoi.map((e) => e.toMap()).toList(),
+        });
       });
 
       try {
@@ -555,6 +594,8 @@ class DieuKhienUngTuyen {
         );
       } catch (_) {}
       return null;
+    } on StateError catch (loi) {
+      return loi.message;
     } catch (loi) {
       return _thongBaoLoiFirestore('Không thể gửi phản hồi phỏng vấn', loi);
     }

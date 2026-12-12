@@ -228,6 +228,20 @@ class _ManHinhNopDonState extends State<ManHinhNopDon> {
         duongDanCloud = tepHoSo.duongDanTaiXuong;
       }
     }
+    if (!mounted) {
+      return;
+    }
+    // Nhà tuyển dụng chỉ mở được CV đã đồng bộ lên Firestore (tep_cv).
+    if (duongDanCloud.trim().isEmpty) {
+      setState(() => _dangNop = false);
+      ThongBaoSnackbar.hienThi(
+        context,
+        'CV này chưa được tải lên hệ thống nên nhà tuyển dụng sẽ không mở được. '
+        'Hãy dùng tệp CV nhỏ hơn 650 KB, kiểm tra kết nối mạng rồi thử lại.',
+        laLoi: true,
+      );
+      return;
+    }
     KetQuaTaiTep? cvMoiTai = _cvMoiTai.value;
     if (!_dungCvDaCo.value && _luuCvMoiVaoKho.value && cvMoiTai != null) {
       CvUngVien cvLuu = CvUngVien(

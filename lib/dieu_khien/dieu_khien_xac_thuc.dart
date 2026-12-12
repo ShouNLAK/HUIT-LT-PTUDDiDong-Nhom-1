@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import '../dich_vu/dich_vu_ai_cv.dart';
 import '../dich_vu/dich_vu_khoi_phuc_firebase.dart';
 import '../dich_vu/dich_vu_sql_noi_bo.dart';
 import '../dich_vu/dich_vu_tep_va_anh.dart';
@@ -938,6 +939,8 @@ class DieuKhienXacThuc {
       hamDonDep();
     }
     _khoLuongCv.datLaiTatCa();
+    // Người dùng sau trên cùng máy không được nhận kết quả đọc CV của người trước.
+    DichVuAiCv.xoaBoNhoTam();
     KenhDangNhap? kenhCu = nguoiDungHienTai?.kenhDangNhap;
     nguoiDungHienTai = null;
     hoSoUngVienHienTai = null;

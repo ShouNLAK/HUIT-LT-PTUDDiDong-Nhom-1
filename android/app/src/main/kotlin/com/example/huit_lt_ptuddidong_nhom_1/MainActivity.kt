@@ -242,6 +242,20 @@ class MainActivity : FlutterActivity() {
             canvas.drawColor(Color.WHITE)
         }
 
+        // Vẽ các thao tác đã ghi theo từng trang; trang đầu vẽ lên trang đang mở, trang sau mở mới rồi gọi veNenTrang
+        fun renderDong(cacDong: List<DongChay>, veNenTrang: () -> Unit) {
+            val soTrang = cacDong.maxOf { it.trang.size }
+            for (p in 0 until soTrang) {
+                if (p > 0) {
+                    nextPage()
+                    veNenTrang()
+                }
+                for (d in cacDong) {
+                    d.trang.getOrNull(p)?.forEach { it(canvas) }
+                }
+            }
+        }
+
         try {
             canvas.drawColor(Color.WHITE)
 
@@ -293,7 +307,12 @@ class MainActivity : FlutterActivity() {
                     // Sidebar content
                     val sbX = if (isSolidSidebar) 20f else 42f
                     val sbMaxW = if (isSolidSidebar) 165 else 148
-                    var sy = if (isSolidSidebar) 154f else 204f
+                    val dongTrai = DongChay(
+                        if (isSolidSidebar) 44f else 52f,
+                        pageHeight - 40f,
+                        if (isSolidSidebar) 154f else 204f
+                    )
+                    val sbPaint = makeTextPaint(9.5f, sidebarTextColor)
 
                     val contactItems = buildList {
                         if (soDienThoai.isNotEmpty()) add("SĐT: $soDienThoai")
@@ -302,50 +321,41 @@ class MainActivity : FlutterActivity() {
                         if (luongKyVong.isNotEmpty()) add("Kỳ vọng: $luongKyVong")
                     }
                     if (contactItems.isNotEmpty()) {
-                        sy = drawSectionHeader(canvas, "LIÊN HỆ", sbX, sy, sbMaxW, sidebarTitleColor, sidebarSubColor)
+                        dongTrai.tieuDe("LIÊN HỆ", sbX, sbMaxW, sidebarTitleColor, sidebarSubColor)
                         for (c in contactItems) {
-                            sy = drawWrappedText(canvas, c, sbX, sy, sbMaxW, makeTextPaint(9.5f, sidebarTextColor))
-                            sy += 5f
+                            dongTrai.veChu(c, sbX, sbMaxW, sbPaint)
+                            dongTrai.khoang(5f)
                         }
-                        sy += 10f
+                        dongTrai.khoang(10f)
                     }
 
                     if (hocVan.isNotEmpty()) {
-                        sy = drawSectionHeader(canvas, "HỌC VẤN", sbX, sy, sbMaxW, sidebarTitleColor, sidebarSubColor)
-                        sy = drawWrappedText(canvas, hocVan, sbX, sy, sbMaxW, makeTextPaint(9.5f, sidebarTextColor))
-                        sy += 14f
+                        dongTrai.tieuDe("HỌC VẤN", sbX, sbMaxW, sidebarTitleColor, sidebarSubColor)
+                        dongTrai.veChu(hocVan, sbX, sbMaxW, sbPaint)
+                        dongTrai.khoang(14f)
                     }
 
                     if (kyNang.isNotEmpty()) {
-                        sy = drawSectionHeader(canvas, "KỸ NĂNG", sbX, sy, sbMaxW, sidebarTitleColor, sidebarSubColor)
-                        val bulletText = kyNang.joinToString("\n") { "• $it" }
-                        sy = drawWrappedText(canvas, bulletText, sbX, sy, sbMaxW, makeTextPaint(9.5f, sidebarTextColor))
-                        sy += 14f
+                        dongTrai.tieuDe("KỸ NĂNG", sbX, sbMaxW, sidebarTitleColor, sidebarSubColor)
+                        dongTrai.veChu(kyNang.joinToString("\n") { "• $it" }, sbX, sbMaxW, sbPaint)
+                        dongTrai.khoang(14f)
                     }
 
                     if (viTriMongMuon.isNotEmpty()) {
-                        sy = drawSectionHeader(canvas, "VỊ TRÍ MỤC TIÊU", sbX, sy, sbMaxW, sidebarTitleColor, sidebarSubColor)
-                        val rolesText = viTriMongMuon.joinToString("\n") { "• $it" }
-                        sy = drawWrappedText(canvas, rolesText, sbX, sy, sbMaxW, makeTextPaint(9.5f, sidebarTextColor))
-                        sy += 14f
+                        dongTrai.tieuDe("VỊ TRÍ MỤC TIÊU", sbX, sbMaxW, sidebarTitleColor, sidebarSubColor)
+                        dongTrai.veChu(viTriMongMuon.joinToString("\n") { "• $it" }, sbX, sbMaxW, sbPaint)
+                        dongTrai.khoang(14f)
                     }
 
                     if (ngonNgu.isNotEmpty()) {
-                        sy = drawSectionHeader(canvas, "NGÔN NGỮ", sbX, sy, sbMaxW, sidebarTitleColor, sidebarSubColor)
-                        drawWrappedText(canvas, ngonNgu, sbX, sy, sbMaxW, makeTextPaint(9.5f, sidebarTextColor))
+                        dongTrai.tieuDe("NGÔN NGỮ", sbX, sbMaxW, sidebarTitleColor, sidebarSubColor)
+                        dongTrai.veChu(ngonNgu, sbX, sbMaxW, sbPaint)
                     }
 
                     // Right main column
                     val rightX = 232f
                     val rightW = (pageWidth - rightX - 28f).toInt()
-                    var ry = 186f
-
-                    fun ensureRightSpace(needed: Float) {
-                        if (ry + needed > pageHeight - 44f) {
-                            nextPage()
-                            ry = 48f
-                        }
-                    }
+                    val dongPhai = DongChay(48f, pageHeight - 44f, 186f)
 
                     val rightSections = buildList {
                         add("GIỚI THIỆU & MỤC TIÊU" to mucTieu.ifEmpty { "Mong muốn phát triển sự nghiệp bền vững và đóng góp giá trị thực tế cho doanh nghiệp." })
@@ -356,19 +366,26 @@ class MainActivity : FlutterActivity() {
                     }
 
                     for ((secTitle, secBody) in rightSections) {
-                        ensureRightSpace(70f)
-                        ry = drawSectionHeader(canvas, secTitle, rightX, ry, rightW, Color.parseColor("#0F172A"), Color.parseColor("#CBD5E1"))
+                        dongPhai.tieuDe(secTitle, rightX, rightW, Color.parseColor("#0F172A"), Color.parseColor("#CBD5E1"))
                         for (para in secBody.split("\n")) {
                             val line = para.trim()
                             if (line.isEmpty()) {
-                                ry += 6f
+                                dongPhai.khoang(6f)
                                 continue
                             }
-                            ensureRightSpace(26f)
-                            ry = drawWrappedText(canvas, line, rightX, ry, rightW, makeTextPaint(10.5f, Color.parseColor("#334155"), lineMult = 1.35f))
-                            ry += 4f
+                            dongPhai.veChu(line, rightX, rightW, makeTextPaint(10.5f, Color.parseColor("#334155"), lineMult = 1.35f))
+                            dongPhai.khoang(4f)
                         }
-                        ry += 14f
+                        dongPhai.khoang(14f)
+                    }
+
+                    // Hai cột phân trang độc lập, ghi lại thao tác theo trang rồi vẽ chung; trang mới vẽ lại nền cột trái
+                    renderDong(listOf(dongTrai, dongPhai)) {
+                        if (isSolidSidebar) {
+                            canvas.drawRect(0f, 0f, 205f, pageHeight.toFloat(), sidebarPaint)
+                        } else {
+                            canvas.drawRoundRect(RectF(26f, 26f, 206f, pageHeight - 26f), 22f, 22f, sidebarPaint)
+                        }
                     }
                 }
 
@@ -404,15 +421,13 @@ class MainActivity : FlutterActivity() {
                         "VỊ TRÍ ỨNG TUYỂN" to viTriMongMuon.joinToString(", ")
                     ).filter { it.second.isNotEmpty() }
 
+                    val dong = DongChay(44f, pageHeight - 40f, cy)
                     for ((t, b) in sections) {
-                        if (cy > pageHeight - 90f) {
-                            nextPage()
-                            cy = 44f
-                        }
-                        cy = drawSectionHeader(canvas, t, bodyX, cy, bodyW, Color.parseColor("#0F172A"), Color.parseColor("#CBD5E1"))
-                        cy = drawWrappedText(canvas, b, bodyX, cy, bodyW, makeTextPaint(10.5f, Color.parseColor("#1E293B"), lineMult = 1.35f))
-                        cy += 14f
+                        dong.tieuDe(t, bodyX, bodyW, Color.parseColor("#0F172A"), Color.parseColor("#CBD5E1"))
+                        dong.veChu(b, bodyX, bodyW, makeTextPaint(10.5f, Color.parseColor("#1E293B"), lineMult = 1.35f))
+                        dong.khoang(14f)
                     }
+                    renderDong(listOf(dong)) { }
                 }
 
                 "chuyen_nghiep_lanh_dao" -> {
@@ -436,16 +451,14 @@ class MainActivity : FlutterActivity() {
                         "KINH NGHIỆM QUẢN LÝ & LÀM VIỆC" to kinhNghiem.ifEmpty { "Đang cập nhật." },
                         "HỌC VẤN & CHỨNG CHỈ" to hocVan.ifEmpty { "Đang cập nhật." }
                     )
+                    val dong = DongChay(44f, pageHeight - 40f, cy)
                     for ((t, b) in sections) {
                         if (b.isEmpty()) continue
-                        if (cy > pageHeight - 90f) {
-                            nextPage()
-                            cy = 44f
-                        }
-                        cy = drawSectionHeader(canvas, t, bx, cy, bw, accentColor, Color.parseColor("#CBD5E1"))
-                        cy = drawWrappedText(canvas, b, bx, cy, bw, makeTextPaint(10.5f, Color.parseColor("#1E293B"), lineMult = 1.35f))
-                        cy += 14f
+                        dong.tieuDe(t, bx, bw, accentColor, Color.parseColor("#CBD5E1"))
+                        dong.veChu(b, bx, bw, makeTextPaint(10.5f, Color.parseColor("#1E293B"), lineMult = 1.35f))
+                        dong.khoang(14f)
                     }
+                    renderDong(listOf(dong)) { }
                 }
 
                 "sinh_vien_tre_trung" -> {
@@ -468,16 +481,14 @@ class MainActivity : FlutterActivity() {
                         "KỸ NĂNG ĐÃ TÍCH LŨY" to kyNang.joinToString(" • "),
                         "KINH NGHIỆM THỰC TẬP & DỰ ÁN" to kinhNghiem.ifEmpty { "Đang cập nhật." }
                     )
+                    val dong = DongChay(44f, pageHeight - 40f, cy)
                     for ((t, b) in sections) {
                         if (b.isEmpty()) continue
-                        if (cy > pageHeight - 90f) {
-                            nextPage()
-                            cy = 44f
-                        }
-                        cy = drawSectionHeader(canvas, t, bx, cy, bw, accentColor, Color.parseColor("#E2E8F0"))
-                        cy = drawWrappedText(canvas, b, bx, cy, bw, makeTextPaint(10.5f, Color.parseColor("#1E293B"), lineMult = 1.35f))
-                        cy += 14f
+                        dong.tieuDe(t, bx, bw, accentColor, Color.parseColor("#E2E8F0"))
+                        dong.veChu(b, bx, bw, makeTextPaint(10.5f, Color.parseColor("#1E293B"), lineMult = 1.35f))
+                        dong.khoang(14f)
                     }
+                    renderDong(listOf(dong)) { }
                 }
 
                 else -> {
@@ -502,16 +513,14 @@ class MainActivity : FlutterActivity() {
                         "KINH NGHIỆM LÀM VIỆC" to kinhNghiem.ifEmpty { "Đang cập nhật." },
                         "HỌC VẤN & CHỨNG CHỈ" to hocVan.ifEmpty { "Đang cập nhật." }
                     )
+                    val dong = DongChay(44f, pageHeight - 40f, cy)
                     for ((t, b) in sections) {
                         if (b.isEmpty()) continue
-                        if (cy > pageHeight - 90f) {
-                            nextPage()
-                            cy = 44f
-                        }
-                        cy = drawSectionHeader(canvas, t, bx, cy, bw, accentColor, Color.parseColor("#CBD5E1"))
-                        cy = drawWrappedText(canvas, b, bx, cy, bw, makeTextPaint(10.5f, Color.parseColor("#1E293B"), lineMult = 1.38f))
-                        cy += 14f
+                        dong.tieuDe(t, bx, bw, accentColor, Color.parseColor("#CBD5E1"))
+                        dong.veChu(b, bx, bw, makeTextPaint(10.5f, Color.parseColor("#1E293B"), lineMult = 1.38f))
+                        dong.khoang(14f)
                     }
+                    renderDong(listOf(dong)) { }
                 }
             }
 
@@ -544,6 +553,80 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    private fun taoLayout(text: String, maxWidth: Int, paint: TextPaint): StaticLayout {
+        return StaticLayout.Builder.obtain(text, 0, text.length, paint, maxWidth)
+            .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+            .setLineSpacing(2.5f, 1.15f)
+            .setIncludePad(false)
+            .build()
+    }
+
+    // Một cột nội dung chảy qua nhiều trang: chỉ tính vị trí và ghi thao tác vẽ theo từng trang, chưa vẽ ngay
+    private inner class DongChay(
+        private val dauTrang: Float,
+        private val day: Float,
+        var y: Float
+    ) {
+        val trang = mutableListOf<MutableList<(Canvas) -> Unit>>(mutableListOf())
+
+        private fun sangTrang() {
+            trang.add(mutableListOf())
+            y = dauTrang
+        }
+
+        fun khoang(h: Float) {
+            y += h
+        }
+
+        // Tiêu đề phải còn chỗ cho khoảng 2 dòng nội dung, nếu không thì sang trang trước
+        fun tieuDe(title: String, x: Float, width: Int, titleColor: Int, lineColor: Int) {
+            val h = chieuCaoTieuDe(title, width)
+            if (y > dauTrang && y + h + 36f > day) sangTrang()
+            val y0 = y
+            trang.last().add { c -> drawSectionHeader(c, title, x, y0, width, titleColor, lineColor) }
+            y += h
+        }
+
+        // Vẽ dòng nào vừa thì vẽ, dòng còn lại sang trang mới; không cắt ngang giữa dòng
+        fun veChu(text: String, x: Float, width: Int, paint: TextPaint) {
+            if (text.isEmpty() || width <= 10) return
+            val layout = taoLayout(text, width, paint)
+            var dau = 0
+            while (dau < layout.lineCount) {
+                val coCho = day - y
+                val topDau = layout.getLineTop(dau)
+                var cuoi = dau - 1
+                while (cuoi + 1 < layout.lineCount && layout.getLineBottom(cuoi + 1) - topDau <= coCho) cuoi++
+                if (cuoi < dau) {
+                    if (y > dauTrang) {
+                        sangTrang()
+                        continue
+                    }
+                    cuoi = dau // dòng cao hơn cả trang: vẽ ép để không lặp vô hạn
+                }
+                val top = topDau.toFloat()
+                val bottom = layout.getLineBottom(cuoi).toFloat()
+                val y0 = y
+                trang.last().add { c ->
+                    c.save()
+                    c.translate(x, y0 - top)
+                    c.clipRect(-4f, top, width + 4f, bottom)
+                    layout.draw(c)
+                    c.restore()
+                }
+                y += bottom - top
+                dau = cuoi + 1
+                if (dau < layout.lineCount) sangTrang()
+            }
+        }
+    }
+
+    private fun chieuCaoTieuDe(title: String, width: Int): Float {
+        if (title.isEmpty() || width <= 10) return 4f + 8f
+        val paint = makeTextPaint(11f, Color.BLACK, bold = true).apply { letterSpacing = 0.06f }
+        return taoLayout(title, width, paint).height + 4f + 8f
+    }
+
     private fun drawWrappedText(
         canvas: Canvas,
         text: String,
@@ -553,11 +636,7 @@ class MainActivity : FlutterActivity() {
         paint: TextPaint
     ): Float {
         if (text.isEmpty() || maxWidth <= 10) return y
-        val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, maxWidth)
-            .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-            .setLineSpacing(2.5f, 1.15f)
-            .setIncludePad(false)
-            .build()
+        val layout = taoLayout(text, maxWidth, paint)
         canvas.save()
         canvas.translate(x, y)
         layout.draw(canvas)

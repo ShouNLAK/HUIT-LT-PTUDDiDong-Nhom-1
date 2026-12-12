@@ -376,9 +376,28 @@ QUY TẮC BẮT BUỘC:
       );
     }
 
-    String khoaCache =
-        maKhoaCache ??
-        '${tenTep}_${duLieuBytes?.length ?? 0}_${noiDungVanBanBoSung.hashCode}';
+    String khoaCache = maKhoaCache ?? '';
+    if (khoaCache.isEmpty) {
+      // Khoá phải đổi khi nội dung tệp đổi: hai tệp cùng tên không được
+      // dùng chung kết quả.
+      String dauVetTep = '';
+      if (duLieuBytes != null && duLieuBytes.isNotEmpty) {
+        int mau = duLieuBytes.length < 2048 ? duLieuBytes.length : 2048;
+        dauVetTep =
+            '${duLieuBytes.length}_'
+            '${Object.hashAll(duLieuBytes.sublist(0, mau))}_'
+            '${Object.hashAll(duLieuBytes.sublist(duLieuBytes.length - mau))}';
+      } else if (duongDanNoiBo != null && duongDanNoiBo.trim().isNotEmpty) {
+        try {
+          FileStat tt = await File(duongDanNoiBo.trim()).stat();
+          dauVetTep =
+              '${duongDanNoiBo.trim()}_${tt.size}_${tt.modified.millisecondsSinceEpoch}';
+        } catch (_) {
+          dauVetTep = duongDanNoiBo.trim();
+        }
+      }
+      khoaCache = '${tenTep}_${dauVetTep}_${noiDungVanBanBoSung.hashCode}';
+    }
     KetQuaDocCvAi? daLuu = _boNhoTam[khoaCache];
     if (daLuu != null) {
       return daLuu;

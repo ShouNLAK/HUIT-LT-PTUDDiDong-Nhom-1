@@ -36,20 +36,24 @@ class MenuBenUngDung extends StatelessWidget {
       return;
     }
 
-    Navigator.pop(context);
+    // context của Drawer bị gỡ khỏi cây khi menu đóng, nên giữ context của
+    // Navigator để còn báo lỗi và chuyển màn hình sau khi chờ Firestore.
+    NavigatorState dieuHuong = Navigator.of(context);
+    BuildContext contextGoc = dieuHuong.context;
+    dieuHuong.pop();
     String? loi = await DieuKhienXacThuc.instance.chuyenVaiTro(
       vaiTroMoi: vaiTroDich,
       tenCongTy: ketQua.tenCongTy,
     );
-    if (!context.mounted) {
+    if (!contextGoc.mounted) {
       return;
     }
     if (loi != null) {
-      ThongBaoSnackbar.hienThi(context, loi, laLoi: true);
+      ThongBaoSnackbar.hienThi(contextGoc, loi, laLoi: true);
       return;
     }
     ChuyenTrang.datLamManHinhGoc(
-      context,
+      contextGoc,
       vaiTroDich == VaiTroNguoiDung.nhaTuyenDung
           ? const KhungChinhNhaTuyenDung()
           : const KhungChinhUngVien(),
