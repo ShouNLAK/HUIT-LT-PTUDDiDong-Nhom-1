@@ -312,7 +312,7 @@ class DichVuAiCv {
   // Hỗ trợ ghi đè qua --dart-define=GOOGLE_AI_STUDIO_KEY=... khi build phát hành
   static const String _khoaMacDinh = String.fromEnvironment(
     'GOOGLE_AI_STUDIO_KEY',
-    defaultValue: 'AQ.Ab8RN6IlrNs8wDvPjmLoREaGxNhISX4yqska_XrfbxZhjyXskQ',
+    defaultValue: '',
   );
 
   static String? _khoaTuyChinh;
