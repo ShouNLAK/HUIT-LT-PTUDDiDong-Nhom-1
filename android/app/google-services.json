@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "33553226121",
+    "project_id": "huit-ptuddidong-nhom-1",
+    "storage_bucket": "huit-ptuddidong-nhom-1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:33553226121:android:02ea4a9b580ea41a96e958",
+        "android_client_info": {
+          "package_name": "com.example.huit_lt_ptuddidong_nhom_1"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "33553226121-5gmpvh8kq1h02f0almhusprpic9s66kq.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.huit_lt_ptuddidong_nhom_1",
+            "certificate_hash": "0982e8d2177dd9c14162d7f3f451f3a193ed3070"
+          }
+        },
+        {
+          "client_id": "33553226121-9mfrc68i5fsqpiksse4o2f17ec9a7khd.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD-nWEjwva-JqFx50e1TxTU5QkZdwA2v64"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "33553226121-9mfrc68i5fsqpiksse4o2f17ec9a7khd.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
