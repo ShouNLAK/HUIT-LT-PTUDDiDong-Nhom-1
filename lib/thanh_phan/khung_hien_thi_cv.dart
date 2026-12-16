@@ -9,9 +9,6 @@ import 'danh_sach_rut_gon.dart';
 import 'khung_trong.dart';
 import 'nut_bam_xu_ly.dart';
 
-/// Khung hiển thị nội dung CV đa định dạng (.pdf, .docx, .txt, .png/.jpg/.jpeg),
-/// hỗ trợ lưu bản sao từ Firestore `tep_cv`, mở bằng ứng dụng ngoài, dựng CV trực quan
-/// dự phòng và phân tích/dịch đa ngôn ngữ -> Tiếng Việt bằng Google AI Studio Gemma 4 31B.
 class KhungHienThiCv extends StatefulWidget {
   final String tenCv;
   final String tenTep;
@@ -402,6 +399,19 @@ class _KhungHienThiCvState extends State<KhungHienThiCv> {
           ] else if (_vanBan != null && _vanBan!.trim().isNotEmpty) ...[
             _khungXemVanBan(context, _vanBan!),
           ] else ...[
+            if (_bytesTep == null &&
+                widget.duongDanCloud.startsWith(
+                  DichVuTepVaAnh.tienToTepFirestore,
+                )) ...[
+              Text(
+                'Chưa mở được tệp CV gốc. Với đơn nộp từ bản cũ, ứng viên cần mở app bản mới một lần. Bên dưới là thông tin trong đơn.',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: GiaoDienChung.mauCanhBaoTheoTheme(context),
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
             _khungCvHoSoTongHop(context),
           ],
           const SizedBox(height: 10),
@@ -1030,7 +1040,6 @@ class _KhungHienThiCvState extends State<KhungHienThiCv> {
   }
 }
 
-/// Màn hình xem CV toàn màn hình với hỗ trợ thu phóng ảnh/PDF và đọc dịch AI.
 class ManHinhXemCvToanManHinh extends StatefulWidget {
   final String tenCv;
   final String tenTep;

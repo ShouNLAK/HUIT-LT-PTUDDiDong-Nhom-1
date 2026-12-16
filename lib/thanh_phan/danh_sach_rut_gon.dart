@@ -4,9 +4,6 @@ import '../tien_ich/dinh_dang.dart';
 import '../tien_ich/giao_dien_chung.dart';
 import 'khung_trong.dart';
 
-/// Thành phần chọn nhiều mục (Vị trí việc làm, Kỹ năng chuyên môn...) ở dạng
-/// danh sách rút gọn, có thể mở rộng thành ListView cuộn có tìm kiếm nhanh
-/// để tránh làm dài giao diện.
 class DanhSachChonRutGon extends StatefulWidget {
   final String tieuDe;
   final List<String> danhSachGoiY;

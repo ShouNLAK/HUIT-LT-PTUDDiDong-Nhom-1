@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../dieu_khien/dieu_khien_ung_tuyen.dart';
@@ -6,6 +7,7 @@ import '../../dieu_khien/dieu_khien_xac_thuc.dart';
 import '../../mo_hinh/don_ung_tuyen.dart';
 import '../../mo_hinh/ho_so_cong_ty.dart';
 import '../../mo_hinh/viec_lam.dart';
+import '../../nghiep_vu/quy_tac_tuyen_dung.dart';
 import '../../thanh_phan/hieu_ung_xuat_hien.dart';
 import '../../thanh_phan/khung_trao_doi_don.dart';
 import '../../thanh_phan/khung_trong.dart';
@@ -14,7 +16,7 @@ import '../../tien_ich/dinh_dang.dart';
 import '../../tien_ich/giao_dien_chung.dart';
 import 'man_hinh_xem_cv_ung_vien.dart';
 
-class ManHinhTongQuanNhaTuyenDung extends StatelessWidget {
+class ManHinhTongQuanNhaTuyenDung extends StatefulWidget {
   final VoidCallback khiMoDangTin;
   final VoidCallback khiChuyenQuanLyTin;
   final VoidCallback khiChuyenUngVien;
@@ -25,6 +27,30 @@ class ManHinhTongQuanNhaTuyenDung extends StatelessWidget {
     required this.khiChuyenQuanLyTin,
     required this.khiChuyenUngVien,
   });
+
+  @override
+  State<ManHinhTongQuanNhaTuyenDung> createState() =>
+      _ManHinhTongQuanNhaTuyenDungState();
+}
+
+class _ManHinhTongQuanNhaTuyenDungState
+    extends State<ManHinhTongQuanNhaTuyenDung> {
+  Timer? _henGio;
+
+  @override
+  void initState() {
+    super.initState();
+    _henGio = Timer.periodic(
+      const Duration(seconds: 20),
+      (_) => setState(() {}),
+    );
+  }
+
+  @override
+  void dispose() {
+    _henGio?.cancel();
+    super.dispose();
+  }
 
   Future<void> _saoChepBaoCao(
     BuildContext context,
@@ -126,19 +152,17 @@ class ManHinhTongQuanNhaTuyenDung extends StatelessWidget {
             int phongVan = danhSachDon
                 .where((d) => d.trangThai == TrangThaiDon.phongVan)
                 .length;
-            int trungTuyen = danhSachDon
-                .where((d) => d.trangThai == TrangThaiDon.trungTuyen)
-                .length;
+            PheuTuyenDung pheu = QuyTacTuyenDung.tinhPheu(danhSachDon);
             List<DonUngTuyen> donMoiNhat = danhSachDon.take(5).toList();
-            List<DonUngTuyen> lichPhongVan =
-                danhSachDon
-                    .where(
-                      (d) =>
-                          d.trangThai == TrangThaiDon.phongVan &&
-                          d.ngayPhongVan != null,
-                    )
-                    .toList()
-                  ..sort((a, b) => a.ngayPhongVan!.compareTo(b.ngayPhongVan!));
+            DateTime bayGio = DateTime.now();
+            List<DonUngTuyen> lichPhongVan = QuyTacTuyenDung.lichSapToi(
+              danhSachDon,
+              bayGio,
+            );
+            List<DonUngTuyen> choGhiKetQua = QuyTacTuyenDung.choGhiKetQua(
+              danhSachDon,
+              bayGio,
+            );
 
             return ListView(
               padding: const EdgeInsets.all(16),
@@ -222,7 +246,7 @@ class ManHinhTongQuanNhaTuyenDung extends StatelessWidget {
                                   backgroundColor: Colors.white,
                                   foregroundColor: GiaoDienChung.mauChinh,
                                 ),
-                                onPressed: khiMoDangTin,
+                                onPressed: widget.khiMoDangTin,
                                 child: const Text('+ Đăng tin mới'),
                               ),
                             ),
@@ -233,7 +257,7 @@ class ManHinhTongQuanNhaTuyenDung extends StatelessWidget {
                                   foregroundColor: Colors.white,
                                   side: const BorderSide(color: Colors.white70),
                                 ),
-                                onPressed: khiChuyenUngVien,
+                                onPressed: widget.khiChuyenUngVien,
                                 child: const Text('Duyệt hồ sơ'),
                               ),
                             ),
@@ -260,28 +284,28 @@ class ManHinhTongQuanNhaTuyenDung extends StatelessWidget {
                             'Tin đang mở',
                             '$tinDangMo/${danhSachViec.length}',
                             GiaoDienChung.mauChinhTheoTheme(context),
-                            khiChuyenQuanLyTin,
+                            widget.khiChuyenQuanLyTin,
                           ),
                           _theThongKe(
                             chieuRong,
                             'Hồ sơ chờ duyệt',
                             choDuyet.toString(),
                             GiaoDienChung.mauThongTinTheoTheme(context),
-                            khiChuyenUngVien,
+                            widget.khiChuyenUngVien,
                           ),
                           _theThongKe(
                             chieuRong,
                             'Lịch phỏng vấn',
                             phongVan.toString(),
                             GiaoDienChung.mauCanhBaoTheoTheme(context),
-                            khiChuyenUngVien,
+                            widget.khiChuyenUngVien,
                           ),
                           _theThongKe(
                             chieuRong,
-                            'Đã trúng tuyển',
-                            trungTuyen.toString(),
+                            'Đã nhận việc',
+                            pheu.daNhanViec.toString(),
                             GiaoDienChung.mauThanhCongTheoTheme(context),
-                            khiChuyenUngVien,
+                            widget.khiChuyenUngVien,
                           ),
                         ],
                       );
@@ -295,9 +319,7 @@ class ManHinhTongQuanNhaTuyenDung extends StatelessWidget {
                     child: _khungTyLeTuyenDung(
                       context,
                       danhSachDon: danhSachDon,
-                      tong: danhSachDon.length,
-                      phongVan: phongVan,
-                      trungTuyen: trungTuyen,
+                      pheu: pheu,
                     ),
                   ),
                 ],
@@ -464,45 +486,20 @@ class ManHinhTongQuanNhaTuyenDung extends StatelessWidget {
                     ),
                   ),
                 ],
-                if (lichPhongVan.isNotEmpty) ...[
-                  const SizedBox(height: 18),
-                  const Text(
+                if (choGhiKetQua.isNotEmpty)
+                  ..._danhSachLichHen(
+                    context,
+                    'Chờ ghi kết quả (${choGhiKetQua.length})',
+                    choGhiKetQua,
+                    Icons.rate_review_outlined,
+                  ),
+                if (lichPhongVan.isNotEmpty)
+                  ..._danhSachLichHen(
+                    context,
                     'Lịch phỏng vấn sắp tới',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                    lichPhongVan,
+                    Icons.event_note,
                   ),
-                  const SizedBox(height: 8),
-                  ...lichPhongVan.take(3).map(
-                    (don) => Card(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: GiaoDienChung.mauCanhBaoNenTheoTheme(
-                            context,
-                          ),
-                          child: Icon(
-                            Icons.event_note,
-                            color: GiaoDienChung.mauCanhBaoTheoTheme(context),
-                            size: 20,
-                          ),
-                        ),
-                        title: Text(
-                          don.tenUngVien,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        subtitle: Text(
-                          '${don.tieuDeViecLam}\n${DinhDang.dinhDangNgayGio(don.ngayPhongVan)} • ${don.hinhThucPhongVan}',
-                        ),
-                        isThreeLine: true,
-                        onTap: () {
-                          ChuyenTrang.moManHinh(
-                            context,
-                            ManHinhXemCvUngVien(donUngTuyen: don),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                ],
                 const SizedBox(height: 18),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -516,7 +513,7 @@ class ManHinhTongQuanNhaTuyenDung extends StatelessWidget {
                     ),
                     if (danhSachDon.isNotEmpty)
                       TextButton(
-                        onPressed: khiChuyenUngVien,
+                        onPressed: widget.khiChuyenUngVien,
                         child: const Text('Xem tất cả'),
                       ),
                   ],
@@ -611,15 +608,90 @@ class ManHinhTongQuanNhaTuyenDung extends StatelessWidget {
     );
   }
 
+  List<Widget> _danhSachLichHen(
+    BuildContext context,
+    String tieuDe,
+    List<DonUngTuyen> danhSach,
+    IconData bieuTuong,
+  ) {
+    return [
+      const SizedBox(height: 18),
+      Text(
+        tieuDe,
+        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+      ),
+      const SizedBox(height: 8),
+      ...danhSach.take(3).map(
+        (don) => Card(
+          margin: const EdgeInsets.only(bottom: 8),
+          child: ListTile(
+            leading: CircleAvatar(
+              backgroundColor: GiaoDienChung.mauCanhBaoNenTheoTheme(context),
+              child: Icon(
+                bieuTuong,
+                color: GiaoDienChung.mauCanhBaoTheoTheme(context),
+                size: 20,
+              ),
+            ),
+            title: Text(
+              don.tenUngVien,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            subtitle: Text(
+              '${don.tieuDeViecLam}\n${DinhDang.dinhDangNgayGio(don.ngayPhongVan)} • ${don.hinhThucPhongVan}',
+            ),
+            isThreeLine: true,
+            onTap: () {
+              ChuyenTrang.moManHinh(
+                context,
+                ManHinhXemCvUngVien(donUngTuyen: don),
+              );
+            },
+          ),
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _mucPheu(
+    BuildContext context,
+    String nhan,
+    int so,
+    int tong,
+    Color mau,
+    Color mauNen,
+  ) {
+    double tyLe = tong > 0 ? so / tong : 0;
+    return [
+      const SizedBox(height: 10),
+      Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text('$nhan ($so/$tong)'),
+          Text('${(tyLe * 100).toStringAsFixed(0)}%'),
+        ],
+      ),
+      const SizedBox(height: 5),
+      TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: tyLe),
+        duration: const Duration(milliseconds: 650),
+        curve: Curves.easeOutCubic,
+        builder: (context, val, _) => LinearProgressIndicator(
+          value: val,
+          color: mau,
+          backgroundColor: mauNen,
+          minHeight: 7,
+          borderRadius: BorderRadius.circular(8),
+        ),
+      ),
+    ];
+  }
+
   Widget _khungTyLeTuyenDung(
     BuildContext context, {
     required List<DonUngTuyen> danhSachDon,
-    required int tong,
-    required int phongVan,
-    required int trungTuyen,
+    required PheuTuyenDung pheu,
   }) {
-    double tyLePhongVan = tong > 0 ? (phongVan + trungTuyen) / tong : 0;
-    double tyLeTrungTuyen = tong > 0 ? trungTuyen / tong : 0;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -700,49 +772,31 @@ class ManHinhTongQuanNhaTuyenDung extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('Đã nộp ($tong) → Phỏng vấn (${phongVan + trungTuyen})'),
-                Text('${(tyLePhongVan * 100).toStringAsFixed(0)}%'),
-              ],
+            const SizedBox(height: 4),
+            Text('Đã nộp: ${pheu.tong} hồ sơ'),
+            ..._mucPheu(
+              context,
+              'Được mời phỏng vấn',
+              pheu.phongVan,
+              pheu.tong,
+              GiaoDienChung.mauCanhBaoTheoTheme(context),
+              GiaoDienChung.mauCanhBaoNenTheoTheme(context),
             ),
-            const SizedBox(height: 5),
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: tyLePhongVan.clamp(0.0, 1.0)),
-              duration: const Duration(milliseconds: 650),
-              curve: Curves.easeOutCubic,
-              builder: (context, val, _) => LinearProgressIndicator(
-                value: val,
-                color: GiaoDienChung.mauCanhBaoTheoTheme(context),
-                backgroundColor: GiaoDienChung.mauCanhBaoNenTheoTheme(context),
-                minHeight: 7,
-                borderRadius: BorderRadius.circular(8),
-              ),
+            ..._mucPheu(
+              context,
+              'Được mời nhận việc',
+              pheu.moiNhanViec,
+              pheu.tong,
+              GiaoDienChung.mauThongTinTheoTheme(context),
+              GiaoDienChung.mauThongTinNenTheoTheme(context),
             ),
-            const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('Chốt tuyển ($trungTuyen / $tong)'),
-                Text('${(tyLeTrungTuyen * 100).toStringAsFixed(0)}%'),
-              ],
-            ),
-            const SizedBox(height: 5),
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: tyLeTrungTuyen.clamp(0.0, 1.0)),
-              duration: const Duration(milliseconds: 750),
-              curve: Curves.easeOutCubic,
-              builder: (context, val, _) => LinearProgressIndicator(
-                value: val,
-                color: GiaoDienChung.mauThanhCongTheoTheme(context),
-                backgroundColor: GiaoDienChung.mauThanhCongNenTheoTheme(
-                  context,
-                ),
-                minHeight: 7,
-                borderRadius: BorderRadius.circular(8),
-              ),
+            ..._mucPheu(
+              context,
+              'Đã nhận việc',
+              pheu.daNhanViec,
+              pheu.tong,
+              GiaoDienChung.mauThanhCongTheoTheme(context),
+              GiaoDienChung.mauThanhCongNenTheoTheme(context),
             ),
           ],
         ),
@@ -750,4 +804,3 @@ class ManHinhTongQuanNhaTuyenDung extends StatelessWidget {
     );
   }
 }
-

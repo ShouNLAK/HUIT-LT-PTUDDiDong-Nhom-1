@@ -6,6 +6,7 @@ enum LoaiThongBao {
   trungTuyen('trung_tuyen'),
   tuChoi('tu_choi'),
   phanHoiPhongVan('phan_hoi_phong_van'),
+  phanHoiNhanViec('phan_hoi_nhan_viec'),
   tinNhanDon('tin_nhan_don'),
   heThong('he_thong');
 
@@ -82,4 +83,3 @@ class ThongBaoUngDung {
     );
   }
 }
-

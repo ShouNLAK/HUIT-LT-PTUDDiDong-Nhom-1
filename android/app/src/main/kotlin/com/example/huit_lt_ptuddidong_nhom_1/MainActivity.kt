@@ -242,7 +242,6 @@ class MainActivity : FlutterActivity() {
             canvas.drawColor(Color.WHITE)
         }
 
-        // Vẽ các thao tác đã ghi theo từng trang; trang đầu vẽ lên trang đang mở, trang sau mở mới rồi gọi veNenTrang
         fun renderDong(cacDong: List<DongChay>, veNenTrang: () -> Unit) {
             val soTrang = cacDong.maxOf { it.trang.size }
             for (p in 0 until soTrang) {
@@ -276,7 +275,6 @@ class MainActivity : FlutterActivity() {
                         canvas.drawRect(205f, 0f, pageWidth.toFloat(), 148f, topBarPaint)
                     }
 
-                    // Rounded left sidebar
                     val sidebarRect = if (isSolidSidebar) {
                         RectF(0f, 0f, 205f, pageHeight.toFloat())
                     } else {
@@ -289,13 +287,11 @@ class MainActivity : FlutterActivity() {
                         canvas.drawRoundRect(sidebarRect, 22f, 22f, sidebarPaint)
                     }
 
-                    // Circular avatar
                     val avatarCx = if (isSolidSidebar) 102f else 116f
                     val avatarCy = if (isSolidSidebar) 86f else 92f
                     val avatarR = 46f
                     drawCircleAvatar(canvas, avatarBitmap, hoTen, avatarCx, avatarCy, avatarR, accentColor)
 
-                    // Name & subtitle at header right
                     val headerTextX = 232f
                     val headerMaxW = (pageWidth - headerTextX - 28f).toInt()
                     val namePaint = makeTextPaint(20.5f, Color.parseColor("#0F172A"), bold = true)
@@ -304,7 +300,6 @@ class MainActivity : FlutterActivity() {
                     val titlePaint = makeTextPaint(12.5f, accentColor, bold = true)
                     drawWrappedText(canvas, chucDanh, headerTextX, hy, headerMaxW, titlePaint)
 
-                    // Sidebar content
                     val sbX = if (isSolidSidebar) 20f else 42f
                     val sbMaxW = if (isSolidSidebar) 165 else 148
                     val dongTrai = DongChay(
@@ -352,7 +347,6 @@ class MainActivity : FlutterActivity() {
                         dongTrai.veChu(ngonNgu, sbX, sbMaxW, sbPaint)
                     }
 
-                    // Right main column
                     val rightX = 232f
                     val rightW = (pageWidth - rightX - 28f).toInt()
                     val dongPhai = DongChay(48f, pageHeight - 44f, 186f)
@@ -379,7 +373,6 @@ class MainActivity : FlutterActivity() {
                         dongPhai.khoang(14f)
                     }
 
-                    // Hai cột phân trang độc lập, ghi lại thao tác theo trang rồi vẽ chung; trang mới vẽ lại nền cột trái
                     renderDong(listOf(dongTrai, dongPhai)) {
                         if (isSolidSidebar) {
                             canvas.drawRect(0f, 0f, 205f, pageHeight.toFloat(), sidebarPaint)
@@ -390,7 +383,6 @@ class MainActivity : FlutterActivity() {
                 }
 
                 "cong_nghe_noi_bat" -> {
-                    // Dark slate header
                     val darkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#0F172A") }
                     canvas.drawRect(0f, 0f, pageWidth.toFloat(), 148f, darkPaint)
                     val accentBar = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accentColor }
@@ -492,7 +484,6 @@ class MainActivity : FlutterActivity() {
                 }
 
                 else -> {
-                    // toi_gian_ats - Single column clean ATS standard
                     var cy = 42f
                     val bx = 42f
                     val bw = pageWidth - 84
@@ -549,7 +540,6 @@ class MainActivity : FlutterActivity() {
             color = colorInt
             typeface = Typeface.create(Typeface.SANS_SERIF, if (bold) Typeface.BOLD else Typeface.NORMAL)
             letterSpacing = 0.01f
-            // lineMult handled via StaticLayout
         }
     }
 
@@ -561,7 +551,6 @@ class MainActivity : FlutterActivity() {
             .build()
     }
 
-    // Một cột nội dung chảy qua nhiều trang: chỉ tính vị trí và ghi thao tác vẽ theo từng trang, chưa vẽ ngay
     private inner class DongChay(
         private val dauTrang: Float,
         private val day: Float,
@@ -578,7 +567,6 @@ class MainActivity : FlutterActivity() {
             y += h
         }
 
-        // Tiêu đề phải còn chỗ cho khoảng 2 dòng nội dung, nếu không thì sang trang trước
         fun tieuDe(title: String, x: Float, width: Int, titleColor: Int, lineColor: Int) {
             val h = chieuCaoTieuDe(title, width)
             if (y > dauTrang && y + h + 36f > day) sangTrang()
@@ -587,7 +575,6 @@ class MainActivity : FlutterActivity() {
             y += h
         }
 
-        // Vẽ dòng nào vừa thì vẽ, dòng còn lại sang trang mới; không cắt ngang giữa dòng
         fun veChu(text: String, x: Float, width: Int, paint: TextPaint) {
             if (text.isEmpty() || width <= 10) return
             val layout = taoLayout(text, width, paint)
@@ -602,7 +589,7 @@ class MainActivity : FlutterActivity() {
                         sangTrang()
                         continue
                     }
-                    cuoi = dau // dòng cao hơn cả trang: vẽ ép để không lặp vô hạn
+                    cuoi = dau
                 }
                 val top = topDau.toFloat()
                 val bottom = layout.getLineBottom(cuoi).toFloat()

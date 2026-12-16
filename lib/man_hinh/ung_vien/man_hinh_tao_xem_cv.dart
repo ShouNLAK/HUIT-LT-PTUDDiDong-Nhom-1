@@ -9,6 +9,7 @@ import '../../mo_hinh/nguoi_dung.dart';
 import '../../thanh_phan/khung_hien_thi_cv.dart';
 import '../../thanh_phan/khung_trong.dart';
 import '../../thanh_phan/nut_bam_xu_ly.dart';
+import '../../tien_ich/dinh_dang.dart';
 import '../../tien_ich/giao_dien_chung.dart';
 import '../../tien_ich/kiem_tra_du_lieu.dart';
 
@@ -202,6 +203,7 @@ Học vấn: ${hoSo.hocVan}
         return;
       }
 
+      String? loiLuuKho;
       if (luuVaoKho) {
         String tenMau = _cacMauCv
             .firstWhere(
@@ -212,7 +214,7 @@ Học vấn: ${hoSo.hocVan}
         List<CvUngVien> hienCo = await DieuKhienXacThuc.instance.layDanhSachCv(
           nguoiDung.maNguoiDung,
         );
-        await DieuKhienXacThuc.instance.luuCvMoi(
+        loiLuuKho = await DieuKhienXacThuc.instance.luuCvMoi(
           CvUngVien(
             maCv: 'cv_${DateTime.now().millisecondsSinceEpoch}',
             maUngVien: nguoiDung.maNguoiDung,
@@ -236,6 +238,18 @@ Học vấn: ${hoSo.hocVan}
         _duongDanDaXuat = ketQua.duongDanNoiBo;
         _tenTepDaXuat = ketQua.tenTep;
       });
+      if (loiLuuKho != null) {
+        ThongBaoSnackbar.hienThi(
+          context,
+          'Đã tạo tệp PDF trên máy nhưng chưa lưu được vào Kho CV. $loiLuuKho',
+          laLoi: true,
+        );
+        return;
+      }
+      if (luuVaoKho && ketQua.canhBaoCloud.isNotEmpty) {
+        ThongBaoSnackbar.hienThi(context, ketQua.canhBaoCloud);
+        return;
+      }
       ThongBaoSnackbar.hienThi(
         context,
         luuVaoKho
@@ -920,7 +934,7 @@ Học vấn: ${hoSo.hocVan}
                 Text('Khu vực: $khuVuc'),
                 if (hoSo.luongKyVong > 0)
                   Text(
-                    'Mức lương kỳ vọng: ${hoSo.luongKyVong.toStringAsFixed(0)} triệu/tháng',
+                    'Mức lương kỳ vọng: ${DinhDang.dinhDangSoGon(hoSo.luongKyVong)} triệu/tháng',
                   ),
                 const Divider(height: 20),
                 if (mauCv == 'sinh_vien_tre_trung')

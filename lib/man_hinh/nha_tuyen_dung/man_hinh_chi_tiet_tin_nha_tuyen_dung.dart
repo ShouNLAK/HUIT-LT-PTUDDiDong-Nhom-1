@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../dieu_khien/dieu_khien_ung_tuyen.dart';
 import '../../dieu_khien/dieu_khien_viec_lam.dart';
@@ -25,11 +26,27 @@ class ManHinhChiTietTinNhaTuyenDung extends StatefulWidget {
 class _ManHinhChiTietTinNhaTuyenDungState
     extends State<ManHinhChiTietTinNhaTuyenDung> {
   late ViecLam _viecHienTai;
+  StreamSubscription<List<ViecLam>>? _ngheTin;
 
   @override
   void initState() {
     super.initState();
     _viecHienTai = widget.viecLam;
+    _ngheTin = DieuKhienViecLam.instance
+        .luongViecTheoNhaTuyenDung(widget.viecLam.maNhaTuyenDung)
+        .listen((danhSach) {
+          for (ViecLam viec in danhSach) {
+            if (viec.maViecLam == _viecHienTai.maViecLam && mounted) {
+              setState(() => _viecHienTai = viec);
+            }
+          }
+        }, onError: (_) {});
+  }
+
+  @override
+  void dispose() {
+    _ngheTin?.cancel();
+    super.dispose();
   }
 
   Future<void> _chuyenTrangThai() async {
@@ -67,15 +84,10 @@ class _ManHinhChiTietTinNhaTuyenDungState
           IconButton(
             tooltip: 'Sửa tin',
             icon: const Icon(Icons.edit_outlined),
-            onPressed: () async {
-              ViecLam? ketQua = await ChuyenTrang.moManHinh<ViecLam>(
-                context,
-                ManHinhBieuMauViecLam(viecCanSua: _viecHienTai),
-              );
-              if (ketQua != null && mounted) {
-                setState(() => _viecHienTai = ketQua);
-              }
-            },
+            onPressed: () => ChuyenTrang.moManHinh<ViecLam>(
+              context,
+              ManHinhBieuMauViecLam(viecCanSua: _viecHienTai),
+            ),
           ),
           IconButton(
             tooltip: _viecHienTai.trangThai == TrangThaiViecLam.dangMo
@@ -133,11 +145,7 @@ class _ManHinhChiTietTinNhaTuyenDungState
                             ),
                             const SizedBox(width: 8),
                             NhanTrangThai(
-                              nhan: mo
-                                  ? 'Đang mở'
-                                  : (_viecHienTai.daHetHan
-                                        ? 'Hết hạn'
-                                        : 'Đã đóng'),
+                              nhan: _viecHienTai.nhanTinhTrang,
                               mauChu: mo
                                   ? GiaoDienChung.mauThanhCongTheoTheme(context)
                                   : GiaoDienChung.mauLoiTheoTheme(context),
@@ -165,6 +173,16 @@ class _ManHinhChiTietTinNhaTuyenDungState
                             color: GiaoDienChung.mauChuPhuTheoTheme(context),
                           ),
                         ),
+                        if (_viecHienTai.soLuongTuyen > 0) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            'Đã tuyển ${_viecHienTai.soLuongDaTuyen}/${_viecHienTai.soLuongTuyen} người',
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -252,4 +270,3 @@ class _ManHinhChiTietTinNhaTuyenDungState
     );
   }
 }
-

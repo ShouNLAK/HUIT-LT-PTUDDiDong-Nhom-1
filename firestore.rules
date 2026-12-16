@@ -32,7 +32,6 @@ service cloud.firestore {
         || chuoiTuyChon(duLieu[tenTruong], toiDa);
     }
 
-    // Cho phép URL mạng hoặc ảnh nén Base64 Data URI (tối đa ~200 KB ảnh gốc) để miễn phí 100% ở gói Spark
     function anhUrlHopLe(giaTri) {
       return giaTri is string
         && giaTri.size() <= 300000
@@ -68,6 +67,42 @@ service cloud.firestore {
         && soTrongKhoang(duLieu.kinhDo, -180, 180);
     }
 
+    function soTuyen(viec) {
+      return viec.get('soLuongTuyen', 0);
+    }
+
+    function daTuyen(viec) {
+      return viec.get('soLuongDaTuyen', 0);
+    }
+
+    function conCho(viec) {
+      return soTuyen(viec) == 0 || daTuyen(viec) < soTuyen(viec);
+    }
+
+    function duongDanDon(maDon) {
+      return /databases/$(database)/documents/don_ung_tuyen/$(maDon);
+    }
+
+    function duongDanViec(maViec) {
+      return /databases/$(database)/documents/viec_lam/$(maViec);
+    }
+
+    function tinTangMotNguoiNhan(truoc, sau, maViec) {
+      return sau.diff(truoc).affectedKeys().hasOnly(['soLuongDaTuyen', 'maDonNhanGanNhat'])
+        && conCho(truoc)
+        && sau.soLuongDaTuyen == daTuyen(truoc) + 1
+        && get(duongDanDon(sau.maDonNhanGanNhat)).data.maUngVien == request.auth.uid
+        && get(duongDanDon(sau.maDonNhanGanNhat)).data.maViecLam == maViec
+        && get(duongDanDon(sau.maDonNhanGanNhat)).data.trangThai == 'trung_tuyen'
+        && getAfter(duongDanDon(sau.maDonNhanGanNhat)).data.trangThai == 'da_nhan_viec';
+    }
+
+    function donDuocTinhVaoTin(don) {
+      return getAfter(duongDanViec(don.maViecLam)).data.maDonNhanGanNhat == don.maDon
+        && getAfter(duongDanViec(don.maViecLam)).data.soLuongDaTuyen
+          == daTuyen(get(duongDanViec(don.maViecLam)).data) + 1;
+    }
+
     function hopLeViecLam(duLieu, maViec) {
       return duLieu.maViecLam == maViec
         && chuoiHopLe(duLieu.maNhaTuyenDung, 1, 128)
@@ -90,12 +125,15 @@ service cloud.firestore {
         && duLieu.trangThai in ['dang_mo', 'da_dong']
         && duLieu.soLuongUngVien is int
         && duLieu.soLuongUngVien >= 0
+        && soTuyen(duLieu) is int
+        && soTuyen(duLieu) >= 0
+        && soTuyen(duLieu) <= 999
+        && daTuyen(duLieu) is int
         && soTrongKhoang(duLieu.viDo, -90, 90)
         && soTrongKhoang(duLieu.kinhDo, -180, 180)
         && anhUrlHopLe(duLieu.logoCongTyUrl);
     }
 
-    // 1. Cấu hình danh mục hệ thống (đọc công khai khi khởi động, chỉ tạo lần đầu khi chưa tồn tại)
     match /cau_hinh_he_thong/{maTaiLieu} {
       allow read: if true;
       allow create: if daDangNhap()
@@ -109,7 +147,6 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // 2. Tài khoản người dùng (chỉ chủ sở hữu được đọc và cập nhật thông tin của chính mình)
     match /nguoi_dung/{maNguoiDung} {
       allow read: if laChinhMinh(maNguoiDung);
       allow create: if laChinhMinh(maNguoiDung)
@@ -134,9 +171,8 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // 3. Hồ sơ ứng viên (chủ sở hữu và nhà tuyển dụng được đọc; chỉ chủ sở hữu được ghi)
     match /ho_so_ung_vien/{maNguoiDung} {
-      allow read: if laChinhMinh(maNguoiDung) || laNhaTuyenDung();
+      allow read: if laChinhMinh(maNguoiDung);
       allow create, update: if laChinhMinh(maNguoiDung)
         && request.resource.data.maNguoiDung == maNguoiDung
         && chuoiTuyChon(request.resource.data.soDienThoai, 20)
@@ -155,7 +191,6 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // 4. Hồ sơ công ty (người đã đăng nhập được đọc; chỉ chủ doanh nghiệp cập nhật hoặc khởi tạo dữ liệu mẫu lần đầu)
     match /ho_so_cong_ty/{maCongTy} {
       allow read: if daDangNhap();
       allow create: if (
@@ -181,7 +216,6 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // 5. Tin tuyển dụng (cho phép đồng bộ tăng/giảm 1 ứng viên qua transaction khi ứng tuyển hoặc rút đơn)
     match /viec_lam/{maViec} {
       allow read: if daDangNhap();
       allow create: if (
@@ -189,6 +223,7 @@ service cloud.firestore {
             laNhaTuyenDung()
             && request.resource.data.maNhaTuyenDung == request.auth.uid
             && request.resource.data.soLuongUngVien == 0
+            && soTuyen(request.resource.data) >= 1
           )
           || (
             daDangNhap()
@@ -198,6 +233,8 @@ service cloud.firestore {
             && !exists(/databases/$(database)/documents/viec_lam/$(maViec))
           )
         )
+        && daTuyen(request.resource.data) == 0
+        && !('maDonNhanGanNhat' in request.resource.data)
         && hopLeViecLam(request.resource.data, maViec);
       allow update: if daDangNhap() && (
           (
@@ -206,6 +243,10 @@ service cloud.firestore {
             && request.resource.data.maNhaTuyenDung == resource.data.maNhaTuyenDung
             && request.resource.data.ngayTao == resource.data.ngayTao
             && request.resource.data.soLuongUngVien == resource.data.soLuongUngVien
+            && daTuyen(request.resource.data) == daTuyen(resource.data)
+            && request.resource.data.get('maDonNhanGanNhat', '') == resource.data.get('maDonNhanGanNhat', '')
+            && (soTuyen(request.resource.data) == soTuyen(resource.data)
+                || soTuyen(request.resource.data) >= daTuyen(resource.data))
             && hopLeViecLam(request.resource.data, maViec)
           )
           || (
@@ -214,6 +255,7 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['logoCongTyUrl'])
             && anhUrlHopLe(request.resource.data.logoCongTyUrl)
           )
+          || tinTangMotNguoiNhan(resource.data, request.resource.data, maViec)
           || (
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['soLuongUngVien'])
             && request.resource.data.soLuongUngVien is int
@@ -232,7 +274,6 @@ service cloud.firestore {
       allow delete: if daDangNhap() && resource.data.maNhaTuyenDung == request.auth.uid;
     }
 
-    // 6. Việc làm đã lưu (ràng buộc ID dạng maUngVien_maViecLam; cho phép NTD dọn liên kết mồ côi khi xóa tin)
     match /viec_da_luu/{maTaiLieu} {
       allow read, delete: if daDangNhap() && (
           resource.data.maUngVien == request.auth.uid
@@ -248,7 +289,6 @@ service cloud.firestore {
         && chuoiHopLe(request.resource.data.ngayLuu, 1, 40);
     }
 
-    // 7. Kho CV của ứng viên
     match /cv_ung_vien/{maCv} {
       allow read, delete: if daDangNhap() && resource.data.maUngVien == request.auth.uid;
       allow create: if daDangNhap()
@@ -274,7 +314,6 @@ service cloud.firestore {
         && request.resource.data.laMacDinh is bool;
     }
 
-    // 8. Đơn ứng tuyển (chặn tự ứng tuyển, kiểm soát ma trận chuyển trạng thái, phản hồi PV, đánh giá & trao đổi)
     match /don_ung_tuyen/{maDon} {
       allow read: if daDangNhap()
         && (resource.data.maUngVien == request.auth.uid || resource.data.maNhaTuyenDung == request.auth.uid);
@@ -285,6 +324,7 @@ service cloud.firestore {
         && chuoiHopLe(request.resource.data.maViecLam, 1, 128)
         && exists(/databases/$(database)/documents/viec_lam/$(request.resource.data.maViecLam))
         && get(/databases/$(database)/documents/viec_lam/$(request.resource.data.maViecLam)).data.trangThai == 'dang_mo'
+        && conCho(get(duongDanViec(request.resource.data.maViecLam)).data)
         && get(/databases/$(database)/documents/viec_lam/$(request.resource.data.maViecLam)).data.maNhaTuyenDung == request.resource.data.maNhaTuyenDung
         && get(/databases/$(database)/documents/viec_lam/$(request.resource.data.maViecLam)).data.maNhaTuyenDung != request.auth.uid
         && chuoiHopLe(request.resource.data.tenUngVien, 1, 120)
@@ -325,6 +365,17 @@ service cloud.firestore {
                 || (request.resource.data.lichSuTrangThai is list && request.resource.data.lichSuTrangThai.size() <= 30))
           )
           || (
+            resource.data.maUngVien == request.auth.uid
+            && resource.data.trangThai == 'trung_tuyen'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['trangThai', 'lichSuTrangThai'])
+            && (
+              request.resource.data.trangThai == 'tu_choi_nhan_viec'
+              || (request.resource.data.trangThai == 'da_nhan_viec' && donDuocTinhVaoTin(resource.data))
+            )
+            && request.resource.data.lichSuTrangThai is list
+            && request.resource.data.lichSuTrangThai.size() <= 30
+          )
+          || (
             (resource.data.maUngVien == request.auth.uid || resource.data.maNhaTuyenDung == request.auth.uid)
             && resource.data.trangThai != 'da_rut'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tinNhanTraoDoi'])
@@ -348,6 +399,7 @@ service cloud.firestore {
               'phanHoiPhongVan',
               'ghiChuPhanHoiPhongVan',
               'deXuatNgayPhongVan',
+              'ketQuaPhongVan',
               'diemChuyenMon',
               'diemKinhNghiem',
               'diemThaiDo',
@@ -356,8 +408,10 @@ service cloud.firestore {
             ])
             && (
               (resource.data.trangThai == 'da_nop' && request.resource.data.trangThai in ['da_nop', 'phong_van', 'trung_tuyen', 'tu_choi'])
-              || (resource.data.trangThai == 'phong_van' && request.resource.data.trangThai in ['phong_van', 'trung_tuyen', 'tu_choi'])
-              || (resource.data.trangThai in ['trung_tuyen', 'tu_choi'] && request.resource.data.trangThai == resource.data.trangThai)
+              || (resource.data.trangThai == 'phong_van' && request.resource.data.trangThai in ['phong_van', 'tu_choi'])
+              || (resource.data.trangThai == 'phong_van' && request.resource.data.trangThai == 'trung_tuyen'
+                  && request.resource.data.get('ketQuaPhongVan', 'chua_ghi') == 'da_phong_van')
+              || (resource.data.trangThai in ['trung_tuyen', 'da_nhan_viec', 'tu_choi_nhan_viec', 'tu_choi'] && request.resource.data.trangThai == resource.data.trangThai)
             )
             && chuoiCoTheRongHoacNull(request.resource.data, 'ngayPhongVan', 40)
             && chuoiCoTheRongHoacNull(request.resource.data, 'hinhThucPhongVan', 150)
@@ -365,6 +419,7 @@ service cloud.firestore {
             && chuoiCoTheRongHoacNull(request.resource.data, 'ghiChuNhaTuyenDung', 2000)
             && (!('phanHoiPhongVan' in request.resource.data)
                 || request.resource.data.phanHoiPhongVan in ['chua_phan_hoi', 'xac_nhan', 'doi_lich'])
+            && request.resource.data.get('ketQuaPhongVan', 'chua_ghi') in ['chua_ghi', 'da_phong_van', 'vang_mat']
             && (!('diemChuyenMon' in request.resource.data) || soTrongKhoang(request.resource.data.diemChuyenMon, 0, 5))
             && (!('diemKinhNghiem' in request.resource.data) || soTrongKhoang(request.resource.data.diemKinhNghiem, 0, 5))
             && (!('diemThaiDo' in request.resource.data) || soTrongKhoang(request.resource.data.diemThaiDo, 0, 5))
@@ -376,7 +431,17 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // 9. Thông báo (chỉ tạo thông báo liên kết tới đơn ứng tuyển hợp lệ giữa hai bên)
+    match /ghi_chu_noi_bo/{maDon} {
+      function laNtdCuaDon() {
+        return daDangNhap()
+          && get(/databases/$(database)/documents/don_ung_tuyen/$(maDon)).data.maNhaTuyenDung == request.auth.uid;
+      }
+      allow read: if laNtdCuaDon();
+      allow create, update: if laNtdCuaDon()
+        && request.resource.data.keys().hasOnly(['ghiChu'])
+        && chuoiTuyChon(request.resource.data.ghiChu, 2000);
+    }
+
     match /thong_bao/{maThongBao} {
       allow read, delete: if daDangNhap() && resource.data.maNguoiNhan == request.auth.uid;
       allow update: if daDangNhap()
@@ -386,7 +451,7 @@ service cloud.firestore {
       allow create: if daDangNhap()
         && request.resource.data.maThongBao == maThongBao
         && request.resource.data.daDoc == false
-        && request.resource.data.loai in ['ung_tuyen_moi', 'moi_phong_van', 'trung_tuyen', 'tu_choi', 'phan_hoi_phong_van', 'tin_nhan_don', 'he_thong']
+        && request.resource.data.loai in ['ung_tuyen_moi', 'moi_phong_van', 'trung_tuyen', 'tu_choi', 'phan_hoi_phong_van', 'phan_hoi_nhan_viec', 'tin_nhan_don', 'he_thong']
         && chuoiHopLe(request.resource.data.tieuDe, 1, 200)
         && chuoiHopLe(request.resource.data.noiDung, 1, 1000)
         && chuoiHopLe(request.resource.data.ngayTao, 1, 40)
@@ -409,10 +474,10 @@ service cloud.firestore {
         );
     }
 
-    // 10. Tệp CV đồng bộ miễn phí qua Cloud Firestore (tối đa 650 KB gốc -> <= 920 KB Base64)
     match /tep_cv/{maTep} {
       allow read: if daDangNhap()
-        && (resource == null || resource.data.maUngVien == request.auth.uid || laNhaTuyenDung());
+        && (resource == null || resource.data.maUngVien == request.auth.uid
+          || request.auth.uid in resource.data.get('nhaTuyenDungDuocXem', []));
       allow create: if daDangNhap()
         && request.resource.data.maUngVien == request.auth.uid
         && request.resource.data.maTep == maTep
@@ -425,11 +490,14 @@ service cloud.firestore {
         && request.resource.data.duLieuBase64.size() > 0
         && request.resource.data.duLieuBase64.size() <= 920000
         && chuoiHopLe(request.resource.data.ngayTaiLen, 1, 40);
-      allow update: if false;
+      allow update: if daDangNhap()
+        && resource.data.maUngVien == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nhaTuyenDungDuocXem'])
+        && request.resource.data.nhaTuyenDungDuocXem is list
+        && request.resource.data.nhaTuyenDungDuocXem.size() <= 200;
       allow delete: if daDangNhap() && resource.data.maUngVien == request.auth.uid;
     }
 
-    // Chặn toàn bộ collection không xác định
     match /{document=**} {
       allow read, write: if false;
     }

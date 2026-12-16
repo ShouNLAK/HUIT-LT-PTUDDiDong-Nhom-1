@@ -79,47 +79,60 @@ class DieuKhienXacThuc {
     return await taiDuLieuNguoiDung(taiKhoan.uid);
   }
 
+  Future<Map<String, dynamic>?> _docTaiLieuChacChan(
+    String boSuuTap,
+    String maTaiLieu,
+  ) async {
+    DocumentSnapshot<Map<String, dynamic>> snap = await _db
+        .collection(boSuuTap)
+        .doc(maTaiLieu)
+        .get();
+    if (!snap.exists && snap.metadata.isFromCache) {
+      throw FirebaseException(plugin: 'cloud_firestore', code: 'unavailable');
+    }
+    return snap.data();
+  }
+
   Future<bool> taiDuLieuNguoiDung(String maNguoiDung) async {
-    try {
-      await DichVuKhoiPhucFirebase.instance.dongBoCauHinhTuFirebase(
-        firebaseSanSang: firebaseSanSang,
-      );
-      DocumentSnapshot<Map<String, dynamic>> doc = await _db
-          .collection('nguoi_dung')
-          .doc(maNguoiDung)
-          .get();
-      if (!doc.exists || doc.data() == null) {
-        return false;
-      }
-      nguoiDungHienTai = NguoiDung.fromMap(doc.data()!);
-      if (nguoiDungHienTai!.vaiTro == VaiTroNguoiDung.ungVien) {
-        DocumentSnapshot<Map<String, dynamic>> hoSoDoc = await _db
-            .collection('ho_so_ung_vien')
-            .doc(maNguoiDung)
-            .get();
-        hoSoUngVienHienTai = hoSoDoc.exists && hoSoDoc.data() != null
-            ? HoSoUngVien.fromMap(hoSoDoc.data()!)
-            : HoSoUngVien(maNguoiDung: maNguoiDung);
-        hoSoCongTyHienTai = null;
-      } else {
-        DocumentSnapshot<Map<String, dynamic>> congTyDoc = await _db
-            .collection('ho_so_cong_ty')
-            .doc(maNguoiDung)
-            .get();
-        hoSoCongTyHienTai = congTyDoc.exists && congTyDoc.data() != null
-            ? HoSoCongTy.fromMap(congTyDoc.data()!)
-            : HoSoCongTy(
-                maNguoiDung: maNguoiDung,
-                tenCongTy: nguoiDungHienTai!.hoTen,
-              );
-        hoSoUngVienHienTai = null;
-      }
-      await taoDuLieuMauNeuTrong();
-      return true;
-    } catch (_) {
+    await DichVuKhoiPhucFirebase.instance.dongBoCauHinhTuFirebase(
+      firebaseSanSang: firebaseSanSang,
+    );
+    Map<String, dynamic>? duLieu = await _docTaiLieuChacChan(
+      'nguoi_dung',
+      maNguoiDung,
+    );
+    if (duLieu == null) {
       return false;
     }
+    NguoiDung nguoiDung = NguoiDung.fromMap(duLieu);
+    HoSoUngVien? hoSoUngVien;
+    HoSoCongTy? hoSoCongTy;
+    if (nguoiDung.vaiTro == VaiTroNguoiDung.ungVien) {
+      Map<String, dynamic>? hoSo = await _docTaiLieuChacChan(
+        'ho_so_ung_vien',
+        maNguoiDung,
+      );
+      hoSoUngVien = hoSo != null
+          ? HoSoUngVien.fromMap(hoSo)
+          : HoSoUngVien(maNguoiDung: maNguoiDung);
+    } else {
+      Map<String, dynamic>? congTy = await _docTaiLieuChacChan(
+        'ho_so_cong_ty',
+        maNguoiDung,
+      );
+      hoSoCongTy = congTy != null
+          ? HoSoCongTy.fromMap(congTy)
+          : HoSoCongTy(maNguoiDung: maNguoiDung, tenCongTy: nguoiDung.hoTen);
+    }
+    nguoiDungHienTai = nguoiDung;
+    hoSoUngVienHienTai = hoSoUngVien;
+    hoSoCongTyHienTai = hoSoCongTy;
+    await taoDuLieuMauNeuTrong();
+    return true;
   }
+
+  static String _loiTaiHoSo(FirebaseException loi) =>
+      'Chưa tải được hồ sơ (${loi.code}). Kiểm tra kết nối mạng rồi thử lại.';
 
   Future<KetQuaXacThuc> dangNhapEmail({
     required String email,
@@ -156,6 +169,8 @@ class DieuKhienXacThuc {
       return KetQuaXacThuc(thanhCong: true, nguoiDung: nguoiDungHienTai);
     } on FirebaseAuthException catch (loi) {
       return KetQuaXacThuc(thongBaoLoi: _dichLoiFirebaseAuth(loi.code));
+    } on FirebaseException catch (loi) {
+      return KetQuaXacThuc(thongBaoLoi: _loiTaiHoSo(loi));
     } catch (loi) {
       return KetQuaXacThuc(thongBaoLoi: 'Lỗi đăng nhập: $loi');
     }
@@ -225,7 +240,14 @@ class DieuKhienXacThuc {
         tenCongTy: tenCongTy,
         diaChiCongTy: diaChiCongTy,
       );
-      await taiDuLieuNguoiDung(user.uid);
+      try {
+        await taiDuLieuNguoiDung(user.uid);
+      } catch (_) {
+        return const KetQuaXacThuc(
+          thongBaoLoi:
+              'Đã tạo tài khoản nhưng chưa tải được hồ sơ. Hãy quay lại màn đăng nhập để đăng nhập.',
+        );
+      }
       return KetQuaXacThuc(thanhCong: true, nguoiDung: nguoiDungHienTai);
     } on FirebaseAuthException catch (loi) {
       return KetQuaXacThuc(thongBaoLoi: _dichLoiFirebaseAuth(loi.code));
@@ -250,7 +272,6 @@ class DieuKhienXacThuc {
     try {
       UserCredential ketQua;
       if (kenh == KenhDangNhap.google) {
-        // Dùng Credential Manager native để tránh lỗi sessionStorage của Chrome Custom Tabs
         await _baoDamKhoiTaoGoogle();
         GoogleSignInAccount taiKhoanGoogle = await GoogleSignIn.instance
             .authenticate();
@@ -302,6 +323,8 @@ class DieuKhienXacThuc {
       return KetQuaXacThuc(thongBaoLoi: _dichLoiGoogleSignIn(loi));
     } on FirebaseAuthException catch (loi) {
       return KetQuaXacThuc(thongBaoLoi: _dichLoiFirebaseAuth(loi.code));
+    } on FirebaseException catch (loi) {
+      return KetQuaXacThuc(thongBaoLoi: _loiTaiHoSo(loi));
     } catch (loi) {
       return KetQuaXacThuc(
         thongBaoLoi: 'Không thể đăng nhập ${kenh.tenHienThi}: $loi',
@@ -347,7 +370,11 @@ class DieuKhienXacThuc {
         tenCongTy: tenCongTy,
         diaChiCongTy: diaChiCongTy,
       );
-      await taiDuLieuNguoiDung(hoanChinh.maNguoiDung);
+      try {
+        await taiDuLieuNguoiDung(hoanChinh.maNguoiDung);
+      } catch (_) {
+        return 'Đã lưu hồ sơ nhưng chưa tải lại được. Kiểm tra kết nối mạng rồi thử lại.';
+      }
       return null;
     } catch (loi) {
       return 'Không thể lưu hồ sơ: $loi';
@@ -412,7 +439,11 @@ class DieuKhienXacThuc {
       await _db.collection('nguoi_dung').doc(hienTai.maNguoiDung).update({
         'vaiTro': vaiTroMoi.ma,
       });
-      await taiDuLieuNguoiDung(hienTai.maNguoiDung);
+      try {
+        await taiDuLieuNguoiDung(hienTai.maNguoiDung);
+      } catch (_) {
+        return 'Đã đổi vai trò nhưng chưa tải được hồ sơ mới. Kiểm tra kết nối mạng rồi thử lại.';
+      }
       return null;
     } catch (loi) {
       return 'Không thể chuyển vai trò: $loi';
@@ -904,24 +935,6 @@ class DieuKhienXacThuc {
     }
   }
 
-  Future<HoSoUngVien?> layHoSoUngVienTheoMa(String maUngVien) async {
-    if (!firebaseSanSang || maUngVien.isEmpty) {
-      return null;
-    }
-    try {
-      DocumentSnapshot<Map<String, dynamic>> doc = await _db
-          .collection('ho_so_ung_vien')
-          .doc(maUngVien)
-          .get();
-      if (!doc.exists || doc.data() == null) {
-        return null;
-      }
-      return HoSoUngVien.fromMap(doc.data()!);
-    } catch (_) {
-      return null;
-    }
-  }
-
   Future<NguoiDung?> layNguoiDungTheoMa(String maNguoiDung) async {
     if (!firebaseSanSang || maNguoiDung.isEmpty) {
       return null;
@@ -945,7 +958,6 @@ class DieuKhienXacThuc {
       hamDonDep();
     }
     _khoLuongCv.datLaiTatCa();
-    // Người dùng sau trên cùng máy không được nhận kết quả đọc CV của người trước.
     DichVuAiCv.xoaBoNhoTam();
     KenhDangNhap? kenhCu = nguoiDungHienTai?.kenhDangNhap;
     nguoiDungHienTai = null;

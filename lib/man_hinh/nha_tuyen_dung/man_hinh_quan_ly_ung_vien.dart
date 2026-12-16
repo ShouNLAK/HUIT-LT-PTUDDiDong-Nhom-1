@@ -253,6 +253,8 @@ class _ManHinhQuanLyUngVienState extends State<ManHinhQuanLyUngVien> {
                             TrangThaiDon.daNop,
                             TrangThaiDon.phongVan,
                             TrangThaiDon.trungTuyen,
+                            TrangThaiDon.daNhanViec,
+                            TrangThaiDon.tuChoiNhanViec,
                             TrangThaiDon.tuChoi,
                           ].map(
                             (tt) => Padding(
@@ -1003,4 +1005,3 @@ class BangSoSanhUngVienSheet extends StatelessWidget {
     );
   }
 }
-

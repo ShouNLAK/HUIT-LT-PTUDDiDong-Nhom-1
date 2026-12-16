@@ -119,10 +119,10 @@ class DieuKhienThongBao {
     } catch (_) {}
   }
 
-  Future<void> danhDauTatCaDaDoc(String maNguoiNhan) async {
+  Future<String?> danhDauTatCaDaDoc(String maNguoiNhan) async {
     String? uid = FirebaseAuth.instance.currentUser?.uid;
     if (!DieuKhienXacThuc.firebaseSanSang || uid == null || uid != maNguoiNhan) {
-      return;
+      return 'Không thể cập nhật thông báo lúc này.';
     }
     try {
       QuerySnapshot<Map<String, dynamic>> snap = await _db
@@ -133,7 +133,7 @@ class DieuKhienThongBao {
           .where((doc) => doc.data()['daDoc'] != true)
           .toList();
       if (chuaDoc.isEmpty) {
-        return;
+        return null;
       }
       for (int i = 0; i < chuaDoc.length; i += 400) {
         WriteBatch lo = _db.batch();
@@ -143,7 +143,10 @@ class DieuKhienThongBao {
         }
         await lo.commit();
       }
-    } catch (_) {}
+      return null;
+    } catch (loi) {
+      return 'Không thể đánh dấu đã đọc: $loi';
+    }
   }
 
   Future<void> xoaThongBao(String maThongBao) async {
@@ -157,4 +160,3 @@ class DieuKhienThongBao {
     } catch (_) {}
   }
 }
-

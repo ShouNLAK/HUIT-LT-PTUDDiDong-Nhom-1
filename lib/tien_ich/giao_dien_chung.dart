@@ -13,7 +13,6 @@ class GiaoDienChung {
   static const Color mauChuChinh = Color(0xFF0F172A);
   static const Color mauChuPhu = Color(0xFF475569);
 
-  // Bảng màu Dark Mode đồng bộ
   static const Color mauNenToi = Color(0xFF0B1120);
   static const Color mauBeMatToi = Color(0xFF1E293B);
   static const Color mauBeMatToiNhat = Color(0xFF283548);

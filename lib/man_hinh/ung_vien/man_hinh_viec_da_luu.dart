@@ -24,7 +24,16 @@ class _ManHinhViecDaLuuState extends State<ManHinhViecDaLuu> {
   final ValueNotifier<Set<String>> _maDaChon = ValueNotifier(<String>{});
 
   @override
+  void initState() {
+    super.initState();
+    DieuKhienXacThuc.boDemCapNhatHoSo.addListener(_tinhLaiPhuHop);
+  }
+
+  void _tinhLaiPhuHop() => setState(() {});
+
+  @override
   void dispose() {
+    DieuKhienXacThuc.boDemCapNhatHoSo.removeListener(_tinhLaiPhuHop);
     _cheDoSoSanh.dispose();
     _maDaChon.dispose();
     super.dispose();
@@ -145,12 +154,20 @@ class _ManHinhViecDaLuuState extends State<ManHinhViecDaLuu> {
                             danhSachDaChon,
                             (v) => '${DinhDang.dinhDangNgay(v.hanNop)} (${v.soNgayConLai < 0 ? 0 : v.soNgayConLai} ngày)',
                           ),
+                          _dongSoSanh(
+                            'Tình trạng',
+                            danhSachDaChon,
+                            (v) => v.dangNhanHoSo && v.chuoiSoCho.isNotEmpty
+                                ? v.chuoiSoCho
+                                : v.nhanTinhTrang,
+                          ),
                           if (hoSo != null)
                             _dongSoSanh(
                               'Mức phù hợp',
                               danhSachDaChon,
-                              (v) =>
-                                  '${DieuKhienViecLam.instance.tinhDiemPhuHop(v, hoSo)}%',
+                              (v) => v.dangNhanHoSo
+                                  ? '${DieuKhienViecLam.instance.tinhDiemPhuHop(v, hoSo)}%'
+                                  : 'Không tính',
                               noiBat: true,
                             ),
                           _dongSoSanh(
@@ -422,4 +439,3 @@ class _ManHinhViecDaLuuState extends State<ManHinhViecDaLuu> {
     );
   }
 }
-

@@ -150,7 +150,7 @@ class _ManHinhNopDonState extends State<ManHinhNopDon> {
     if (!widget.viecLam.dangNhanHoSo) {
       ThongBaoSnackbar.hienThi(
         context,
-        'Tin tuyển dụng này đã đóng hoặc hết hạn nộp hồ sơ.',
+        'Tin này không còn nhận hồ sơ (${widget.viecLam.nhanTinhTrang}).',
         laLoi: true,
       );
       return;
@@ -231,7 +231,6 @@ class _ManHinhNopDonState extends State<ManHinhNopDon> {
     if (!mounted) {
       return;
     }
-    // Nhà tuyển dụng chỉ mở được CV đã đồng bộ lên Firestore (tep_cv).
     if (duongDanCloud.trim().isEmpty) {
       setState(() => _dangNop = false);
       ThongBaoSnackbar.hienThi(
@@ -242,6 +241,7 @@ class _ManHinhNopDonState extends State<ManHinhNopDon> {
       );
       return;
     }
+    String? loiLuuKho;
     KetQuaTaiTep? cvMoiTai = _cvMoiTai.value;
     if (!_dungCvDaCo.value && _luuCvMoiVaoKho.value && cvMoiTai != null) {
       CvUngVien cvLuu = CvUngVien(
@@ -255,7 +255,7 @@ class _ManHinhNopDonState extends State<ManHinhNopDon> {
         laMacDinh: _danhSachCv.value.isEmpty,
         ngayTaiLen: DateTime.now(),
       );
-      await DieuKhienXacThuc.instance.luuCvMoi(cvLuu);
+      loiLuuKho = await DieuKhienXacThuc.instance.luuCvMoi(cvLuu);
     }
     DonUngTuyen donMoi = DonUngTuyen(
       maDon:
@@ -297,8 +297,10 @@ class _ManHinhNopDonState extends State<ManHinhNopDon> {
     }
     ThongBaoSnackbar.hienThi(
       context,
-      'Nộp hồ sơ ứng tuyển thành công.',
-      laThanhCong: true,
+      loiLuuKho == null
+          ? 'Nộp hồ sơ ứng tuyển thành công.'
+          : 'Đã nộp hồ sơ, nhưng chưa lưu được CV vào kho. $loiLuuKho',
+      laThanhCong: loiLuuKho == null,
     );
     Navigator.pop(context, true);
   }
@@ -641,4 +643,3 @@ class _ManHinhNopDonState extends State<ManHinhNopDon> {
     );
   }
 }
-

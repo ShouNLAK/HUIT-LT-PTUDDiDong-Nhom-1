@@ -31,6 +31,24 @@ class _ManHinhQuanLyTinState extends State<ManHinhQuanLyTin> {
     super.dispose();
   }
 
+  Future<void> _doiTrangThaiTin(ViecLam viec) async {
+    bool dangMo = viec.trangThai == TrangThaiViecLam.dangMo;
+    String? loi = await DieuKhienViecLam.instance.doiTrangThaiViecLam(
+      viec.maViecLam,
+      dangMo ? TrangThaiViecLam.daDong : TrangThaiViecLam.dangMo,
+    );
+    if (!mounted) {
+      return;
+    }
+    ThongBaoSnackbar.hienThi(
+      context,
+      loi ??
+          (dangMo ? 'Đã đóng tin tuyển dụng.' : 'Đã mở lại tin tuyển dụng.'),
+      laLoi: loi != null,
+      laThanhCong: loi == null,
+    );
+  }
+
   Future<void> _xacNhanXoaTin(ViecLam viec) async {
     bool? xacNhan = await showDialog<bool>(
       context: context,
@@ -177,7 +195,7 @@ class _ManHinhQuanLyTinState extends State<ManHinhQuanLyTin> {
                           ),
                           const SizedBox(width: 8),
                           ChoiceChip(
-                            label: const Text('Đã đóng / Hết hạn'),
+                            label: const Text('Ngừng nhận hồ sơ'),
                             selected: boLocHienTai == 'da_dong',
                             onSelected: (_) =>
                                 _boLocTrangThai.value = 'da_dong',
@@ -285,11 +303,7 @@ class _ManHinhQuanLyTinState extends State<ManHinhQuanLyTin> {
                                         ),
                                         const SizedBox(width: 8),
                                         NhanTrangThai(
-                                          nhan: mo
-                                              ? 'Đang mở'
-                                              : (viec.daHetHan
-                                                    ? 'Hết hạn'
-                                                    : 'Đã đóng'),
+                                          nhan: viec.nhanTinhTrang,
                                           mauChu: mo
                                               ? GiaoDienChung
                                                     .mauThanhCongTheoTheme(
@@ -327,7 +341,7 @@ class _ManHinhQuanLyTinState extends State<ManHinhQuanLyTin> {
                                       children: [
                                         Expanded(
                                           child: Text(
-                                            '${viec.soLuongUngVien} ứng viên • Hạn: ${DinhDang.dinhDangNgay(viec.hanNop)}',
+                                            '${viec.soLuongTuyen > 0 ? 'Đã tuyển ${viec.soLuongDaTuyen}/${viec.soLuongTuyen} • ' : ''}${viec.soLuongUngVien} ứng viên • Hạn: ${DinhDang.dinhDangNgay(viec.hanNop)}',
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
@@ -356,33 +370,7 @@ class _ManHinhQuanLyTinState extends State<ManHinhQuanLyTin> {
                                                 ),
                                               );
                                             } else if (lenh == 'trang_thai') {
-                                              TrangThaiViecLam moi =
-                                                  viec.trangThai ==
-                                                          TrangThaiViecLam
-                                                              .dangMo
-                                                      ? TrangThaiViecLam.daDong
-                                                      : TrangThaiViecLam.dangMo;
-                                              String? loi =
-                                                  await DieuKhienViecLam
-                                                      .instance
-                                                      .doiTrangThaiViecLam(
-                                                        viec.maViecLam,
-                                                        moi,
-                                                      );
-                                              if (!context.mounted) {
-                                                return;
-                                              }
-                                              ThongBaoSnackbar.hienThi(
-                                                context,
-                                                loi ??
-                                                    (moi ==
-                                                            TrangThaiViecLam
-                                                                .daDong
-                                                        ? 'Đã đóng tuyển dụng.'
-                                                        : 'Đã mở lại tuyển dụng.'),
-                                                laLoi: loi != null,
-                                                laThanhCong: loi == null,
-                                              );
+                                              _doiTrangThaiTin(viec);
                                             } else if (lenh == 'xoa') {
                                               _xacNhanXoaTin(viec);
                                             }
@@ -436,4 +424,3 @@ class _ManHinhQuanLyTinState extends State<ManHinhQuanLyTin> {
     );
   }
 }
-

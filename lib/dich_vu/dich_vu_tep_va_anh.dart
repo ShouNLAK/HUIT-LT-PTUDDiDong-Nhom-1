@@ -225,7 +225,6 @@ class DichVuTepVaAnh {
           );
         }
       }
-      // Nén ảnh vừa đủ để lưu Data URI trực tiếp lên Cloud Firestore (gói Spark 0đ)
       XFile? tepAnh = await _boChonAnh.pickImage(
         source: nguonAnh,
         maxWidth: 360,
@@ -709,7 +708,7 @@ Email             : ${nguoiDung.email}
 Số điện thoại     : ${hoSo.soDienThoai.isEmpty ? 'Chưa cập nhật' : hoSo.soDienThoai}
 Khu vực mong muốn : ${hoSo.diaDiemMongMuon}
 Vị trí mong muốn  : ${hoSo.chuoiViTriMongMuon}
-Mức lương kỳ vọng : ${hoSo.luongKyVong > 0 ? '${hoSo.luongKyVong.toStringAsFixed(0)} triệu/tháng' : 'Thỏa thuận'}
+Mức lương kỳ vọng : ${hoSo.luongKyVong > 0 ? '${DinhDang.dinhDangSoGon(hoSo.luongKyVong)} triệu/tháng' : 'Thỏa thuận'}
 
 --- MỤC TIÊU NGHỀ NGHIỆP ---
 ${hoSo.mucTieuNgheNghiep.isEmpty ? 'Chưa cập nhật' : hoSo.mucTieuNgheNghiep}
@@ -799,7 +798,7 @@ Ngày xuất: ${DinhDang.dinhDangNgayGio(DateTime.now())}
                 ? hoSo.viTriMongMuon.first
                 : 'Ứng viên chuyên nghiệp');
       String chuoiLuong = hoSo.luongKyVong > 0
-          ? '${hoSo.luongKyVong.toStringAsFixed(0)} triệu/tháng'
+          ? '${DinhDang.dinhDangSoGon(hoSo.luongKyVong)} triệu/tháng'
           : '';
       String? duongDanAnh =
           (nguoiDung.anhDaiDienNoiBo?.isNotEmpty == true)
@@ -881,7 +880,6 @@ Ngày xuất: ${DinhDang.dinhDangNgayGio(DateTime.now())}
     }
   }
 
-  /// Tạo PDF 1.4 chuẩn tối giản khi chạy ngoài Android (unit test / VM fallback).
   Uint8List taoPdfCoBanDuPhong({
     required NguoiDung nguoiDung,
     required HoSoUngVien hoSo,

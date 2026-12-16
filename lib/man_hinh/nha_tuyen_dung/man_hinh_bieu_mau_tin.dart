@@ -4,6 +4,7 @@ import '../../dieu_khien/dieu_khien_viec_lam.dart';
 import '../../dieu_khien/dieu_khien_xac_thuc.dart';
 import '../../mo_hinh/ho_so_cong_ty.dart';
 import '../../mo_hinh/viec_lam.dart';
+import '../../nghiep_vu/quy_tac_tuyen_dung.dart';
 import '../../thanh_phan/chon_tinh_thanh_sheet.dart';
 import '../../thanh_phan/danh_sach_rut_gon.dart';
 import '../../thanh_phan/khung_trong.dart';
@@ -35,6 +36,7 @@ class _ManHinhBieuMauViecLamState extends State<ManHinhBieuMauViecLam> {
   late final TextEditingController _tieuDe;
   late final TextEditingController _tenCongTy;
   late final TextEditingController _diaChiCuThe;
+  late final TextEditingController _soLuongTuyen;
   late final TextEditingController _luongMin;
   late final TextEditingController _luongMax;
   late final TextEditingController _moTa;
@@ -52,6 +54,8 @@ class _ManHinhBieuMauViecLamState extends State<ManHinhBieuMauViecLam> {
   bool _dangLuu = false;
 
   bool get _laCapNhat => widget.viecCanSua != null && !widget.laNhanBan;
+
+  int get _soDaTuyen => _laCapNhat ? widget.viecCanSua!.soLuongDaTuyen : 0;
 
   @override
   void initState() {
@@ -72,11 +76,16 @@ class _ManHinhBieuMauViecLamState extends State<ManHinhBieuMauViecLam> {
     _diaChiCuThe = TextEditingController(
       text: cu?.diaChiCuThe ?? (congTy?.diaChi ?? ''),
     );
+    _soLuongTuyen = TextEditingController(
+      text: cu == null
+          ? '1'
+          : (cu.soLuongTuyen > 0 ? '${cu.soLuongTuyen}' : ''),
+    );
     _luongMin = TextEditingController(
-      text: cu != null ? cu.luongToiThieu.toStringAsFixed(0) : '12',
+      text: cu != null ? DinhDang.dinhDangSoGon(cu.luongToiThieu) : '12',
     );
     _luongMax = TextEditingController(
-      text: cu != null ? cu.luongToiDa.toStringAsFixed(0) : '20',
+      text: cu != null ? DinhDang.dinhDangSoGon(cu.luongToiDa) : '20',
     );
     _moTa = TextEditingController(text: cu?.moTa ?? '');
     _yeuCau = TextEditingController(text: cu?.yeuCau ?? '');
@@ -127,6 +136,7 @@ class _ManHinhBieuMauViecLamState extends State<ManHinhBieuMauViecLam> {
     _tieuDe.dispose();
     _tenCongTy.dispose();
     _diaChiCuThe.dispose();
+    _soLuongTuyen.dispose();
     _luongMin.dispose();
     _luongMax.dispose();
     _moTa.dispose();
@@ -259,6 +269,8 @@ class _ManHinhBieuMauViecLamState extends State<ManHinhBieuMauViecLam> {
           ? widget.viecCanSua!.trangThai
           : TrangThaiViecLam.dangMo,
       soLuongUngVien: _laCapNhat ? widget.viecCanSua!.soLuongUngVien : 0,
+      soLuongTuyen: int.parse(_soLuongTuyen.text.trim()),
+      soLuongDaTuyen: _soDaTuyen,
       viDo: _viDo,
       kinhDo: _kinhDo,
       logoCongTyUrl: congTy?.logoUrl ?? '',
@@ -316,6 +328,8 @@ class _ManHinhBieuMauViecLamState extends State<ManHinhBieuMauViecLam> {
       ngayTao: DateTime.now(),
       trangThai: TrangThaiViecLam.dangMo,
       soLuongUngVien: widget.viecCanSua?.soLuongUngVien ?? 0,
+      soLuongTuyen: int.tryParse(_soLuongTuyen.text.trim()) ?? 0,
+      soLuongDaTuyen: _soDaTuyen,
       viDo: _viDo,
       kinhDo: _kinhDo,
       logoCongTyUrl: congTy?.logoUrl ?? '',
@@ -548,6 +562,21 @@ class _ManHinhBieuMauViecLamState extends State<ManHinhBieuMauViecLam> {
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
+                    controller: _soLuongTuyen,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: 'Số lượng cần tuyển',
+                      helperText: _soDaTuyen > 0
+                          ? 'Đã có $_soDaTuyen người nhận việc'
+                          : 'Đủ người nhận việc thì tin tự ngừng nhận hồ sơ',
+                    ),
+                    validator: (v) => QuyTacTuyenDung.kiemTraSoLuongTuyen(
+                      v,
+                      daTuyen: _soDaTuyen,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
                     controller: _diaChiCuThe,
                     decoration: InputDecoration(
                       labelText: 'Địa chỉ làm việc cụ thể',
@@ -567,13 +596,15 @@ class _ManHinhBieuMauViecLamState extends State<ManHinhBieuMauViecLam> {
                       Expanded(
                         child: OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
                           ),
                           onPressed: _chonHanNop,
                           icon: const Icon(Icons.calendar_today, size: 16),
-                          label: Text(
-                            DinhDang.dinhDangNgay(_hanNop),
-                            overflow: TextOverflow.ellipsis,
+                          label: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'Hạn: ${DinhDang.dinhDangNgay(_hanNop)}',
+                            ),
                           ),
                         ),
                       ),
@@ -674,4 +705,3 @@ class _ManHinhBieuMauViecLamState extends State<ManHinhBieuMauViecLam> {
     );
   }
 }
-

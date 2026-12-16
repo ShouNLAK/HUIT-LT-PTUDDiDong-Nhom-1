@@ -1,5 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'dich_vu/dich_vu_khoi_phuc_firebase.dart';
 import 'dich_vu/dich_vu_thong_bao.dart';
 import 'dieu_khien/dieu_khien_xac_thuc.dart';
@@ -38,6 +39,9 @@ class UngDungJobConnect extends StatelessWidget {
           theme: GiaoDienChung.taoGiaoDienSang(),
           darkTheme: GiaoDienChung.taoGiaoDienToi(),
           themeMode: cheDo,
+          locale: const Locale('vi'),
+          supportedLocales: const [Locale('vi')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
           home: const ManHinhChao(),
         );
       },

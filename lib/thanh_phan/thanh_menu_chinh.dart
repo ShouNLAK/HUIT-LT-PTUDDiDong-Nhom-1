@@ -36,8 +36,6 @@ class MenuBenUngDung extends StatelessWidget {
       return;
     }
 
-    // context của Drawer bị gỡ khỏi cây khi menu đóng, nên giữ context của
-    // Navigator để còn báo lỗi và chuyển màn hình sau khi chờ Firestore.
     NavigatorState dieuHuong = Navigator.of(context);
     BuildContext contextGoc = dieuHuong.context;
     dieuHuong.pop();

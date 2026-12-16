@@ -729,6 +729,7 @@ class _ManHinhChonViTriBanDoState extends State<ManHinhChonViTriBanDo> {
   bool _dangLayViTri = false;
   double _thuPhong = 14.5;
   int _maYeuCauDiaChi = 0;
+  int _maLuotTim = 0;
   Timer? _boDemTim;
   Timer? _boDemPhanGiai;
 
@@ -769,6 +770,7 @@ class _ManHinhChonViTriBanDoState extends State<ManHinhChonViTriBanDo> {
   }
 
   Future<void> _phanGiaiDiaChiTai(LatLng toaDo) async {
+    _boDemPhanGiai?.cancel();
     int maYeuCau = ++_maYeuCauDiaChi;
     setState(() => _dangLayDiaChi = true);
     KetQuaTimDiaChi? ketQua = await DichVuBanDo.instance.layDiaChiTuToaDo(
@@ -795,9 +797,17 @@ class _ManHinhChonViTriBanDoState extends State<ManHinhChonViTriBanDo> {
     }
   }
 
+  void _boQuaKetQuaTimDangCho() {
+    _boDemTim?.cancel();
+    _maLuotTim++;
+    _dangTim = false;
+  }
+
   void _chonToaDoVaLayDiaChi(LatLng toaDo, {double? mucZoom}) {
     HapticFeedback.selectionClick();
+    _maYeuCauDiaChi++;
     setState(() {
+      _boQuaKetQuaTimDangCho();
       _diemDaChon = toaDo;
       _ketQuaTim = [];
       _dangLayDiaChi = true;
@@ -842,10 +852,11 @@ class _ManHinhChonViTriBanDoState extends State<ManHinhChonViTriBanDo> {
     if (tuKhoa.isEmpty) {
       return;
     }
+    int maLuot = ++_maLuotTim;
     setState(() => _dangTim = true);
     List<KetQuaTimDiaChi> ketQua = await DichVuBanDo.instance
         .timDiaChiTheoTuKhoa(tuKhoa);
-    if (!mounted) {
+    if (!mounted || maLuot != _maLuotTim) {
       return;
     }
     setState(() {
@@ -893,7 +904,7 @@ class _ManHinhChonViTriBanDoState extends State<ManHinhChonViTriBanDo> {
         title: const Text('Chọn vị trí trên bản đồ'),
         actions: [
           TextButton(
-            onPressed: _xacNhanViTri,
+            onPressed: _dangLayDiaChi ? null : _xacNhanViTri,
             child: const Text('Xác nhận'),
           ),
         ],
@@ -963,6 +974,7 @@ class _ManHinhChonViTriBanDoState extends State<ManHinhChonViTriBanDo> {
                     ),
                     onTap: () {
                       setState(() {
+                        _boQuaKetQuaTimDangCho();
                         _diemDaChon = item.toaDo;
                         _diaChiHienTai = item.tenHienThi;
                         _tinhThanhGoiY =
@@ -1116,7 +1128,7 @@ class _ManHinhChonViTriBanDoState extends State<ManHinhChonViTriBanDo> {
                           SizedBox(
                             width: double.infinity,
                             child: FilledButton.icon(
-                              onPressed: _xacNhanViTri,
+                              onPressed: _dangLayDiaChi ? null : _xacNhanViTri,
                               icon: const Icon(Icons.check_circle_outline, size: 18),
                               label: const Text('Xác nhận vị trí và điền địa chỉ'),
                             ),
@@ -1134,4 +1146,3 @@ class _ManHinhChonViTriBanDoState extends State<ManHinhChonViTriBanDo> {
     );
   }
 }
-

@@ -3,10 +3,13 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:path/path.dart' as path_lib;
 import 'package:path_provider/path_provider.dart';
+import '../dich_vu/dich_vu_sql_noi_bo.dart';
+import '../dich_vu/dich_vu_tep_va_anh.dart';
 import '../dich_vu/dich_vu_thong_bao.dart';
 import '../mo_hinh/don_ung_tuyen.dart';
 import '../mo_hinh/thong_bao.dart';
 import '../mo_hinh/viec_lam.dart';
+import '../nghiep_vu/quy_tac_tuyen_dung.dart';
 import '../tien_ich/dinh_dang.dart';
 import '../tien_ich/kiem_tra_du_lieu.dart';
 import '../tien_ich/luong_du_lieu.dart';
@@ -105,7 +108,6 @@ class DieuKhienUngTuyen {
           maNtd.isEmpty) {
         return Stream.value([]);
       }
-      // Truy van theo maNhaTuyenDung de tuong thich Firestore Rules va tranh can composite index
       return _db
           .collection('don_ung_tuyen')
           .where('maNhaTuyenDung', isEqualTo: maNtd)
@@ -137,7 +139,6 @@ class DieuKhienUngTuyen {
           .get();
       for (QueryDocumentSnapshot<Map<String, dynamic>> doc in snap.docs) {
         DonUngTuyen don = DonUngTuyen.fromMap(doc.data());
-        // Khong chan don da rut hoac da bi tu choi khi kiem tra trung
         if (don.maViecLam == maViecLam && don.laDonDangHoatDong) {
           return don;
         }
@@ -241,6 +242,9 @@ class DieuKhienUngTuyen {
     if (loiSdt != null) {
       return loiSdt;
     }
+    DocumentReference<Map<String, dynamic>>? tepRef = _tepCvCuaDon(
+      don.duongDanCvTaiXuong,
+    );
     try {
       DonUngTuyen? donTrung = await timDonHoatDong(
         maUngVien: don.maUngVien,
@@ -260,7 +264,7 @@ class DieuKhienUngTuyen {
       String maNhaTuyenDungThucTe = don.maNhaTuyenDung;
       String tenCongTyThucTe = don.tenCongTy;
 
-      await _db.runTransaction((giaoDich) async {
+      await _chayGiaoDich((giaoDich) async {
         DocumentSnapshot<Map<String, dynamic>> viecSnap = await giaoDich.get(
           viecRef,
         );
@@ -274,7 +278,9 @@ class DieuKhienUngTuyen {
           );
         }
         if (!viec.dangNhanHoSo) {
-          throw StateError('Tin tuyển dụng đã đóng hoặc hết hạn nộp hồ sơ.');
+          throw StateError(
+            'Tin này không còn nhận hồ sơ (${viec.nhanTinhTrang}).',
+          );
         }
         maNhaTuyenDungThucTe = viec.maNhaTuyenDung;
         tenCongTyThucTe = viec.tenCongTy;
@@ -309,6 +315,13 @@ class DieuKhienUngTuyen {
 
         int hienTai = viec.soLuongUngVien < 0 ? 0 : viec.soLuongUngVien;
         giaoDich.update(viecRef, {'soLuongUngVien': hienTai + 1});
+        if (tepRef != null) {
+          giaoDich.update(tepRef, {
+            'nhaTuyenDungDuocXem': FieldValue.arrayUnion([
+              viec.maNhaTuyenDung,
+            ]),
+          });
+        }
       });
 
       try {
@@ -331,8 +344,78 @@ class DieuKhienUngTuyen {
     } on StateError catch (loi) {
       return loi.message;
     } catch (loi) {
-      return 'Không thể nộp đơn ứng tuyển: $loi';
+      if (tepRef != null && await _tepCvDaMat(tepRef, loi)) {
+        return 'Tệp CV không còn trên hệ thống, vui lòng chọn hoặc tải lại CV.';
+      }
+      return _thongBaoLoiFirestore('Không thể nộp đơn ứng tuyển', loi);
     }
+  }
+
+  DocumentReference<Map<String, dynamic>>? _tepCvCuaDon(String duongDan) {
+    if (!duongDan.startsWith(DichVuTepVaAnh.tienToTepFirestore)) {
+      return null;
+    }
+    String maTep = duongDan
+        .substring(DichVuTepVaAnh.tienToTepFirestore.length)
+        .trim();
+    return maTep.isEmpty ? null : _db.collection('tep_cv').doc(maTep);
+  }
+
+  Future<bool> _tepCvDaMat(
+    DocumentReference<Map<String, dynamic>> tepRef,
+    Object loi,
+  ) async {
+    if (!_laLoiQuyen(loi) && !loi.toString().contains('not-found')) {
+      return false;
+    }
+    try {
+      DocumentSnapshot<Map<String, dynamic>> snap = await tepRef.get(
+        const GetOptions(source: Source.server),
+      );
+      return !snap.exists;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> capQuyenXemCvDonCu(String maUngVien) async {
+    if (!DieuKhienXacThuc.firebaseSanSang || maUngVien.isEmpty) {
+      return;
+    }
+    String khoa = 'da_cap_quyen_cv_$maUngVien';
+    if (await DichVuSqlNoiBo.instance.layCauHinh(khoa) != null) {
+      return;
+    }
+    try {
+      QuerySnapshot<Map<String, dynamic>> snap = await _db
+          .collection('don_ung_tuyen')
+          .where('maUngVien', isEqualTo: maUngVien)
+          .get(const GetOptions(source: Source.server));
+      Map<String, Set<String>> nguoiXemTheoTep = {};
+      for (QueryDocumentSnapshot<Map<String, dynamic>> doc in snap.docs) {
+        DonUngTuyen don = DonUngTuyen.fromMap(doc.data());
+        nguoiXemTheoTep
+            .putIfAbsent(don.duongDanCvTaiXuong, () => {})
+            .add(don.maNhaTuyenDung);
+      }
+      bool daXong = true;
+      for (MapEntry<String, Set<String>> muc in nguoiXemTheoTep.entries) {
+        DocumentReference<Map<String, dynamic>>? tepRef = _tepCvCuaDon(muc.key);
+        if (tepRef == null) continue;
+        try {
+          await tepRef.update({
+            'nhaTuyenDungDuocXem': FieldValue.arrayUnion(muc.value.toList()),
+          });
+        } catch (loi) {
+          if (!await _tepCvDaMat(tepRef, loi)) {
+            daXong = false;
+          }
+        }
+      }
+      if (daXong) {
+        await DichVuSqlNoiBo.instance.luuCauHinh(khoa, '1');
+      }
+    } catch (_) {}
   }
 
   Future<String?> rutDonUngTuyen(DonUngTuyen don) async {
@@ -351,8 +434,7 @@ class DieuKhienUngTuyen {
           .collection('viec_lam')
           .doc(don.maViecLam);
 
-      await _db.runTransaction((giaoDich) async {
-        // Phải đọc cả đơn và tin trước khi ghi để tránh double-submit trừ âm số lượng
+      await _chayGiaoDich((giaoDich) async {
         DocumentSnapshot<Map<String, dynamic>> donSnap = await giaoDich.get(
           donRef,
         );
@@ -392,11 +474,17 @@ class DieuKhienUngTuyen {
           }
         }
       });
+      await _baoNhaTuyenDung(
+        don,
+        'Ứng viên đã rút đơn',
+        '${don.tenUngVien} đã rút đơn ở vị trí ${don.tieuDeViecLam}.',
+        loai: LoaiThongBao.heThong,
+      );
       return null;
     } on StateError catch (loi) {
       return loi.message;
     } catch (loi) {
-      return 'Không thể rút đơn: $loi';
+      return _thongBaoLoiFirestore('Không thể rút đơn', loi);
     }
   }
 
@@ -418,6 +506,10 @@ class DieuKhienUngTuyen {
     if (don.trangThai == TrangThaiDon.daRut ||
         trangThaiMoi == TrangThaiDon.daRut) {
       return 'Không thể thay đổi trạng thái đơn đã rút.';
+    }
+    if (trangThaiMoi == TrangThaiDon.daNhanViec ||
+        trangThaiMoi == TrangThaiDon.tuChoiNhanViec) {
+      return 'Chỉ ứng viên mới trả lời được lời mời nhận việc.';
     }
     if (!don.trangThai.coTheChuyenSang(trangThaiMoi)) {
       return 'Không thể chuyển trạng thái từ "${don.trangThai.tenHienThi}" sang "${trangThaiMoi.tenHienThi}".';
@@ -447,8 +539,6 @@ class DieuKhienUngTuyen {
       DocumentReference<Map<String, dynamic>> ref = _db
           .collection('don_ung_tuyen')
           .doc(don.maDon);
-      // Đọc đơn mới nhất trong transaction để không ghi đè mốc lịch sử
-      // do bên kia vừa thêm (màn hình có thể đang giữ bản chụp cũ).
       await _db.runTransaction((giaoDich) async {
         DocumentSnapshot<Map<String, dynamic>> snap = await giaoDich.get(ref);
         if (!snap.exists || snap.data() == null) {
@@ -462,6 +552,15 @@ class DieuKhienUngTuyen {
           throw StateError(
             'Đơn đã ở trạng thái "${donMoiNhat.trangThai.tenHienThi}", không thể chuyển sang "${trangThaiMoi.tenHienThi}".',
           );
+        }
+        if (trangThaiMoi == TrangThaiDon.trungTuyen) {
+          String? loi = QuyTacTuyenDung.kiemTraMoiNhanViec(
+            donMoiNhat,
+            await _docTin(giaoDich, donMoiNhat.maViecLam),
+          );
+          if (loi != null) {
+            throw StateError(loi);
+          }
         }
         List<MocLichSuTrangThai> lichSuMoi = themMocLichSuAnToan(
           donMoiNhat.lichSuHienThi,
@@ -486,6 +585,7 @@ class DieuKhienUngTuyen {
             'phanHoiPhongVan': PhanHoiPhongVan.chuaPhanHoi.ma,
             'ghiChuPhanHoiPhongVan': '',
             'deXuatNgayPhongVan': null,
+            'ketQuaPhongVan': KetQuaPhongVan.chuaGhi.ma,
           },
           'lichSuTrangThai': lichSuMoi.map((e) => e.toMap()).toList(),
         });
@@ -504,9 +604,9 @@ class DieuKhienUngTuyen {
             '${don.tenCongTy} mời bạn phỏng vấn vị trí ${don.tieuDeViecLam} lúc $thoiGian.';
         loaiTb = LoaiThongBao.moiPhongVan;
       } else if (trangThaiMoi == TrangThaiDon.trungTuyen) {
-        tieuDeTb = 'Chúc mừng trúng tuyển';
+        tieuDeTb = 'Lời mời nhận việc';
         noiDungTb =
-            'Bạn đã trúng tuyển vị trí ${don.tieuDeViecLam} tại ${don.tenCongTy}.';
+            '${don.tenCongTy} mời bạn nhận việc ở vị trí ${don.tieuDeViecLam}. Mở đơn để trả lời, suất được tính cho người nhận trước.';
         loaiTb = LoaiThongBao.trungTuyen;
       } else if (trangThaiMoi == TrangThaiDon.tuChoi) {
         tieuDeTb = 'Kết quả hồ sơ ứng tuyển';
@@ -532,13 +632,204 @@ class DieuKhienUngTuyen {
     }
   }
 
-  String _thongBaoLoiFirestore(String tienTo, Object loi) {
+  Future<ViecLam?> _docTin(Transaction giaoDich, String maViecLam) async {
+    Map<String, dynamic>? duLieu = (await giaoDich.get(
+      _db.collection('viec_lam').doc(maViecLam),
+    )).data();
+    return duLieu == null ? null : ViecLam.fromMap(duLieu);
+  }
+
+  Future<String?> nhanViec(DonUngTuyen don) async {
+    bool vuaDuNguoi = false;
+    String? loi = await _traLoiLoiMoi(
+      don: don,
+      trangThaiMoi: TrangThaiDon.daNhanViec,
+      tieuDeMoc: 'Ứng viên đã nhận việc',
+      ghiThem: (giaoDich, donMoiNhat) async {
+        ViecLam? viec = await _docTin(giaoDich, donMoiNhat.maViecLam);
+        String? loi = QuyTacTuyenDung.kiemTraNhanViec(donMoiNhat, viec);
+        if (loi != null) {
+          throw StateError(loi);
+        }
+        int daTuyen = viec!.soLuongDaTuyen + 1;
+        vuaDuNguoi = viec.copyWith(soLuongDaTuyen: daTuyen).daTuyenDu;
+        giaoDich.update(_db.collection('viec_lam').doc(donMoiNhat.maViecLam), {
+          'soLuongDaTuyen': daTuyen,
+          'maDonNhanGanNhat': donMoiNhat.maDon,
+        });
+      },
+    );
+    if (loi == null) {
+      await _baoNhaTuyenDung(
+        don,
+        'Ứng viên đã nhận việc',
+        '${don.tenUngVien} đã nhận việc ở vị trí ${don.tieuDeViecLam}.${vuaDuNguoi ? ' Tin đã tuyển đủ người.' : ''}',
+      );
+    }
+    return loi;
+  }
+
+  Future<String?> tuChoiNhanViec(DonUngTuyen don, {String lyDo = ''}) async {
+    String lyDoSach = lyDo.trim();
+    if (lyDoSach.length > 500) {
+      return 'Lý do không vượt quá 500 ký tự.';
+    }
+    String? loi = await _traLoiLoiMoi(
+      don: don,
+      trangThaiMoi: TrangThaiDon.tuChoiNhanViec,
+      tieuDeMoc: 'Ứng viên từ chối nhận việc',
+      moTaMoc: lyDoSach,
+    );
+    if (loi == null) {
+      await _baoNhaTuyenDung(
+        don,
+        'Ứng viên từ chối nhận việc',
+        '${don.tenUngVien} từ chối vị trí ${don.tieuDeViecLam}.${lyDoSach.isEmpty ? '' : ' Lý do: $lyDoSach'}',
+      );
+    }
+    return loi;
+  }
+
+  Future<String?> _traLoiLoiMoi({
+    required DonUngTuyen don,
+    required TrangThaiDon trangThaiMoi,
+    required String tieuDeMoc,
+    String moTaMoc = '',
+    Future<void> Function(Transaction giaoDich, DonUngTuyen donMoiNhat)?
+    ghiThem,
+  }) async {
+    String? uid = FirebaseAuth.instance.currentUser?.uid;
+    if (!DieuKhienXacThuc.firebaseSanSang ||
+        uid == null ||
+        uid != don.maUngVien) {
+      return 'Bạn không có quyền trả lời lời mời này.';
+    }
+    try {
+      DocumentReference<Map<String, dynamic>> ref = _db
+          .collection('don_ung_tuyen')
+          .doc(don.maDon);
+      await _chayGiaoDich((giaoDich) async {
+        DocumentSnapshot<Map<String, dynamic>> snap = await giaoDich.get(ref);
+        if (!snap.exists || snap.data() == null) {
+          throw StateError('Đơn ứng tuyển không còn tồn tại.');
+        }
+        DonUngTuyen donMoiNhat = DonUngTuyen.fromMap(snap.data()!);
+        String? loi = QuyTacTuyenDung.kiemTraTuChoiNhanViec(donMoiNhat);
+        if (loi != null) {
+          throw StateError(loi);
+        }
+        await ghiThem?.call(giaoDich, donMoiNhat);
+        giaoDich.update(ref, {
+          'trangThai': trangThaiMoi.ma,
+          'lichSuTrangThai': themMocLichSuAnToan(
+            donMoiNhat.lichSuHienThi,
+            MocLichSuTrangThai(
+              maTrangThai: trangThaiMoi.ma,
+              tieuDe: tieuDeMoc,
+              moTa: moTaMoc,
+              nguoiThucHien: donMoiNhat.tenUngVien,
+              thoiGian: DateTime.now(),
+            ),
+          ).map((e) => e.toMap()).toList(),
+        });
+      });
+      return null;
+    } on StateError catch (loi) {
+      return loi.message;
+    } catch (loi) {
+      return _thongBaoLoiFirestore('Không thể gửi câu trả lời', loi);
+    }
+  }
+
+  Future<void> _baoNhaTuyenDung(
+    DonUngTuyen don,
+    String tieuDe,
+    String noiDung, {
+    LoaiThongBao loai = LoaiThongBao.phanHoiNhanViec,
+  }) {
+    return DieuKhienThongBao.instance.guiThongBao(
+      maNguoiNhan: don.maNhaTuyenDung,
+      tieuDe: tieuDe,
+      noiDung: noiDung,
+      loai: loai,
+      maLienKet: don.maDon,
+    );
+  }
+
+  Future<String?> ghiKetQuaPhongVan(
+    DonUngTuyen don,
+    KetQuaPhongVan ketQua,
+  ) async {
+    String? uid = FirebaseAuth.instance.currentUser?.uid;
+    if (!DieuKhienXacThuc.firebaseSanSang ||
+        uid == null ||
+        uid != don.maNhaTuyenDung) {
+      return 'Bạn không có quyền ghi kết quả phỏng vấn này.';
+    }
+    try {
+      DocumentReference<Map<String, dynamic>> ref = _db
+          .collection('don_ung_tuyen')
+          .doc(don.maDon);
+      await _db.runTransaction((giaoDich) async {
+        DocumentSnapshot<Map<String, dynamic>> snap = await giaoDich.get(ref);
+        if (!snap.exists || snap.data() == null) {
+          throw StateError('Đơn ứng tuyển không còn tồn tại.');
+        }
+        DonUngTuyen donMoiNhat = DonUngTuyen.fromMap(snap.data()!);
+        String? loi = QuyTacTuyenDung.kiemTraGhiKetQua(
+          donMoiNhat,
+          DateTime.now(),
+        );
+        if (loi != null) {
+          throw StateError(loi);
+        }
+        giaoDich.update(ref, {
+          'ketQuaPhongVan': ketQua.ma,
+          'lichSuTrangThai': themMocLichSuAnToan(
+            donMoiNhat.lichSuHienThi,
+            MocLichSuTrangThai(
+              maTrangThai: TrangThaiDon.phongVan.ma,
+              tieuDe: 'Kết quả phỏng vấn: ${ketQua.tenHienThi}',
+              nguoiThucHien: donMoiNhat.tenCongTy,
+              thoiGian: DateTime.now(),
+            ),
+          ).map((e) => e.toMap()).toList(),
+        });
+      });
+      return null;
+    } on StateError catch (loi) {
+      return loi.message;
+    } catch (loi) {
+      return _thongBaoLoiFirestore('Không thể ghi kết quả phỏng vấn', loi);
+    }
+  }
+
+  static Future<void> chayLaiKhiBiChan(Future<void> Function() viec) async {
+    for (int lan = 1; ; lan++) {
+      try {
+        return await viec();
+      } catch (loi) {
+        if (lan == 3 || !_laLoiQuyen(loi)) rethrow;
+      }
+    }
+  }
+
+  Future<void> _chayGiaoDich(
+    Future<void> Function(Transaction giaoDich) viec,
+  ) => chayLaiKhiBiChan(() => _db.runTransaction(viec));
+
+  static bool _laLoiQuyen(Object loi) {
     String chuoi = loi.toString();
-    if (chuoi.contains('permission-denied') ||
-        chuoi.contains('PERMISSION_DENIED')) {
+    return chuoi.contains('permission-denied') ||
+        chuoi.contains('PERMISSION_DENIED');
+  }
+
+  String _thongBaoLoiFirestore(String tienTo, Object loi) {
+    if (_laLoiQuyen(loi)) {
       return '$tienTo: Tài khoản chưa được cấp quyền hoặc Firestore Rules trên Firebase Console chưa cập nhật bản mới (vui lòng copy & Publish lại tệp firestore.rules).';
     }
-    return '$tienTo: $loi';
+    return RegExp(r'Bad state: (.*)').firstMatch('$loi')?.group(1) ??
+        '$tienTo: $loi';
   }
 
   Future<String?> phanHoiLichPhongVan({
@@ -573,8 +864,6 @@ class DieuKhienUngTuyen {
       DocumentReference<Map<String, dynamic>> ref = _db
           .collection('don_ung_tuyen')
           .doc(don.maDon);
-      // Đọc đơn mới nhất trong transaction để không ghi đè mốc lịch sử
-      // nhà tuyển dụng vừa thêm.
       await _db.runTransaction((giaoDich) async {
         DocumentSnapshot<Map<String, dynamic>> snap = await giaoDich.get(ref);
         if (!snap.exists || snap.data() == null) {
@@ -805,7 +1094,21 @@ class DieuKhienUngTuyen {
     }
   }
 
-  Future<String?> capNhatGhiChuNhaTuyenDung({
+  Future<String> layGhiChuNoiBo(String maDon) async {
+    if (!DieuKhienXacThuc.firebaseSanSang || maDon.trim().isEmpty) {
+      return '';
+    }
+    DocumentSnapshot<Map<String, dynamic>> snap = await _db
+        .collection('ghi_chu_noi_bo')
+        .doc(maDon)
+        .get();
+    if (!snap.exists && snap.metadata.isFromCache) {
+      throw StateError('Chưa kết nối được máy chủ.');
+    }
+    return (snap.data()?['ghiChu'] ?? '').toString();
+  }
+
+  Future<String?> luuGhiChuNoiBo({
     required String maDon,
     required String ghiChu,
   }) async {
@@ -834,11 +1137,12 @@ class DieuKhienUngTuyen {
           TrangThaiDon.daRut.ma) {
         return 'Không thể sửa ghi chú của đơn đã rút.';
       }
-      await ref.update({'ghiChuNhaTuyenDung': ghiChuSach});
+      await _db.collection('ghi_chu_noi_bo').doc(maDon).set({
+        'ghiChu': ghiChuSach,
+      });
       return null;
     } catch (loi) {
       return _thongBaoLoiFirestore('Không thể lưu ghi chú', loi);
     }
   }
 }
-

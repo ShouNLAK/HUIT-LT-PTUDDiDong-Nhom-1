@@ -22,6 +22,7 @@ class _ManHinhChaoState extends State<ManHinhChao>
   late final AnimationController _boDieuKhienHieuUng;
   late final Animation<double> _doMo;
   late final Animation<double> _tyLe;
+  bool _loiTaiHoSo = false;
 
   @override
   void initState() {
@@ -46,7 +47,15 @@ class _ManHinhChaoState extends State<ManHinhChao>
 
   Future<void> _kiemTraPhienDangNhap() async {
     await Future<void>.delayed(const Duration(milliseconds: 900));
-    bool daDangNhap = await DieuKhienXacThuc.instance.khoiPhucPhienDangNhap();
+    bool daDangNhap;
+    try {
+      daDangNhap = await DieuKhienXacThuc.instance.khoiPhucPhienDangNhap();
+    } catch (_) {
+      if (mounted) {
+        setState(() => _loiTaiHoSo = true);
+      }
+      return;
+    }
     if (!mounted) {
       return;
     }
@@ -125,14 +134,43 @@ class _ManHinhChaoState extends State<ManHinhChao>
                         ),
                       ),
                       const SizedBox(height: 36),
-                      const SizedBox(
-                        width: 26,
-                        height: 26,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.5,
-                          color: Colors.white,
+                      if (_loiTaiHoSo) ...[
+                        const Text(
+                          'Chưa tải được hồ sơ của bạn. Kiểm tra kết nối mạng rồi thử lại.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 14, color: Colors.white),
                         ),
-                      ),
+                        const SizedBox(height: 14),
+                        FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: GiaoDienChung.mauChinh,
+                          ),
+                          onPressed: () {
+                            setState(() => _loiTaiHoSo = false);
+                            _kiemTraPhienDangNhap();
+                          },
+                          child: const Text('Thử lại'),
+                        ),
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            foregroundColor: Colors.white,
+                          ),
+                          onPressed: () => ChuyenTrang.thayTheManHinh(
+                            context,
+                            const ManHinhDangNhap(),
+                          ),
+                          child: const Text('Về màn đăng nhập'),
+                        ),
+                      ] else
+                        const SizedBox(
+                          width: 26,
+                          height: 26,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: Colors.white,
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -144,4 +182,3 @@ class _ManHinhChaoState extends State<ManHinhChao>
     );
   }
 }
-
