@@ -39,6 +39,7 @@ import 'package:huit_lt_ptuddidong_nhom_1/mo_hinh/ho_so_cong_ty.dart';
 import 'package:huit_lt_ptuddidong_nhom_1/mo_hinh/ho_so_ung_vien.dart';
 import 'package:huit_lt_ptuddidong_nhom_1/mo_hinh/lich_su_tim_kiem.dart';
 import 'package:huit_lt_ptuddidong_nhom_1/mo_hinh/nguoi_dung.dart';
+import 'package:huit_lt_ptuddidong_nhom_1/mo_hinh/thong_bao.dart';
 import 'package:huit_lt_ptuddidong_nhom_1/mo_hinh/viec_lam.dart';
 import 'package:huit_lt_ptuddidong_nhom_1/thanh_phan/chon_nhieu_vi_tri.dart';
 import 'package:huit_lt_ptuddidong_nhom_1/thanh_phan/chon_tinh_thanh_sheet.dart';
@@ -1999,7 +2000,7 @@ void main() {
         expect(find.text('NGUYỄN LÊ ANH KHOA'), findsOneWidget);
         expect(
           find.text('Đọc & Dịch CV sang Tiếng Việt bằng AI'),
-          findsOneWidget,
+          DichVuAiCv.batTinhNangAiCv ? findsOneWidget : findsNothing,
         );
 
         Directory thuMucTam = Directory.systemTemp.createTempSync('cv_test_');
@@ -2034,7 +2035,10 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.text('Viết theo hồ sơ CV có sẵn'), findsOneWidget);
+        expect(
+          find.text('Viết theo hồ sơ CV có sẵn'),
+          DichVuAiCv.batTinhNangAiCv ? findsOneWidget : findsNothing,
+        );
 
         await tester.pumpWidget(
           MaterialApp(
@@ -2687,6 +2691,53 @@ void main() {
       expect(ketQua.mucTieuNgheNghiep.length, 2000);
       expect(ketQua.hocVan.length, 2000);
       expect(ketQua.kinhNghiem.length, 3000);
+    });
+
+    test('ThongBaoUngDung phân loại đúng vai trò người nhận cho cả thông báo mới và cũ', () {
+      DateTime now = DateTime(2026, 12, 16, 21, 0);
+      ThongBaoUngDung tbNtd = ThongBaoUngDung(
+        maThongBao: 'tb1',
+        maNguoiNhan: 'u1',
+        tieuDe: '[Nhà tuyển dụng] Có ứng viên mới ứng tuyển',
+        noiDung: 'Ứng viên vừa nộp CV',
+        loai: LoaiThongBao.ungTuyenMoi,
+        ngayTao: now,
+      );
+      expect(tbNtd.vaiTroNguoiNhan, 'Nhà tuyển dụng');
+      expect(tbNtd.tieuDeKhongNhan, 'Có ứng viên mới ứng tuyển');
+      expect(tbNtd.tieuDeDayDuVaiTro, '[Nhà tuyển dụng] Có ứng viên mới ứng tuyển');
+
+      ThongBaoUngDung tbUvCu = ThongBaoUngDung(
+        maThongBao: 'tb2',
+        maNguoiNhan: 'u1',
+        tieuDe: 'Lời mời phỏng vấn',
+        noiDung: 'Mời bạn phỏng vấn',
+        loai: LoaiThongBao.moiPhongVan,
+        ngayTao: now,
+      );
+      expect(tbUvCu.vaiTroNguoiNhan, 'Ứng viên');
+      expect(tbUvCu.tieuDeDayDuVaiTro, '[Ứng viên] Lời mời phỏng vấn');
+
+      ThongBaoUngDung tbChatUv = ThongBaoUngDung(
+        maThongBao: 'tb3',
+        maNguoiNhan: 'u1',
+        tieuDe: '[Ứng viên] Tin nhắn mới về hồ sơ',
+        noiDung: 'Chào bạn',
+        loai: LoaiThongBao.tinNhanDon,
+        ngayTao: now,
+      );
+      expect(tbChatUv.vaiTroNguoiNhan, 'Ứng viên');
+      expect(tbChatUv.tieuDeKhongNhan, 'Tin nhắn mới về hồ sơ');
+
+      ThongBaoUngDung tbRutDonCu = ThongBaoUngDung(
+        maThongBao: 'tb4',
+        maNguoiNhan: 'u1',
+        tieuDe: 'Ứng viên đã rút đơn',
+        noiDung: 'Đã rút đơn',
+        loai: LoaiThongBao.heThong,
+        ngayTao: now,
+      );
+      expect(tbRutDonCu.vaiTroNguoiNhan, 'Nhà tuyển dụng');
     });
   });
 }

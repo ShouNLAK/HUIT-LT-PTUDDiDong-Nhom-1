@@ -44,6 +44,55 @@ class ThongBaoUngDung {
     required this.ngayTao,
   });
 
+  String get vaiTroNguoiNhan {
+    String td = tieuDe.trim();
+    if (td.startsWith('[Nhà tuyển dụng]')) {
+      return 'Nhà tuyển dụng';
+    }
+    if (td.startsWith('[Ứng viên]')) {
+      return 'Ứng viên';
+    }
+    switch (loai) {
+      case LoaiThongBao.ungTuyenMoi:
+      case LoaiThongBao.phanHoiPhongVan:
+      case LoaiThongBao.phanHoiNhanViec:
+        return 'Nhà tuyển dụng';
+      case LoaiThongBao.moiPhongVan:
+      case LoaiThongBao.trungTuyen:
+      case LoaiThongBao.tuChoi:
+        return 'Ứng viên';
+      case LoaiThongBao.tinNhanDon:
+      case LoaiThongBao.heThong:
+        String lower = td.toLowerCase();
+        if (lower.startsWith('ứng viên ')) {
+          return 'Nhà tuyển dụng';
+        }
+        if (lower.startsWith('nộp hồ sơ') ||
+            lower.startsWith('kết quả phỏng vấn')) {
+          return 'Ứng viên';
+        }
+        return 'Chung';
+    }
+  }
+
+  String get tieuDeKhongNhan {
+    return tieuDe
+        .replaceFirst(RegExp(r'^\[(Nhà tuyển dụng|Ứng viên)\]\s*'), '')
+        .trim();
+  }
+
+  String get tieuDeDayDuVaiTro {
+    String td = tieuDe.trim();
+    if (td.startsWith('[Nhà tuyển dụng]') || td.startsWith('[Ứng viên]')) {
+      return td;
+    }
+    String vaiTro = vaiTroNguoiNhan;
+    if (vaiTro == 'Nhà tuyển dụng' || vaiTro == 'Ứng viên') {
+      return '[$vaiTro] $td';
+    }
+    return td;
+  }
+
   ThongBaoUngDung copyWith({bool? daDoc}) {
     return ThongBaoUngDung(
       maThongBao: maThongBao,

@@ -15,6 +15,8 @@ class DieuKhienThongBao {
   final KhoLuongTheoKhoa<String, List<ThongBaoUngDung>> _khoLuongThongBao =
       KhoLuongTheoKhoa();
   final KhoLuongTheoKhoa<String, int> _khoLuongSoChuaDoc = KhoLuongTheoKhoa();
+  final Set<String> _daKhoiTaoThongBao = {};
+  final Map<String, Set<String>> _maDaHienThi = {};
 
   FirebaseFirestore get _db => FirebaseFirestore.instance;
 
@@ -24,6 +26,8 @@ class DieuKhienThongBao {
   void datLaiBoDemLuong() {
     _khoLuongThongBao.datLaiTatCa();
     _khoLuongSoChuaDoc.datLaiTatCa();
+    _daKhoiTaoThongBao.clear();
+    _maDaHienThi.clear();
   }
 
   List<ThongBaoUngDung>? thongBaoDaTai(String maNguoiNhan) =>
@@ -32,8 +36,30 @@ class DieuKhienThongBao {
   int? soChuaDocDaTai(String maNguoiNhan) =>
       _khoLuongSoChuaDoc.layGiaTriHienTai(_khoaNguoiNhan(maNguoiNhan));
 
+  void _xuLyBanThongBaoMoi(String khoa, List<ThongBaoUngDung> danhSach) {
+    Set<String> daThay = _maDaHienThi.putIfAbsent(khoa, () => <String>{});
+    if (!_daKhoiTaoThongBao.contains(khoa)) {
+      for (ThongBaoUngDung tb in danhSach) {
+        daThay.add(tb.maThongBao);
+      }
+      _daKhoiTaoThongBao.add(khoa);
+      return;
+    }
+    for (ThongBaoUngDung tb in danhSach) {
+      if (daThay.add(tb.maThongBao) && !tb.daDoc) {
+        int id = tb.maThongBao.hashCode.abs().remainder(100000);
+        DichVuThongBao.instance.hienThiThongBao(
+          id: id,
+          tieuDe: tb.tieuDeDayDuVaiTro,
+          noiDung: tb.noiDung,
+        );
+      }
+    }
+  }
+
   Stream<List<ThongBaoUngDung>> luongThongBao(String maNguoiNhan) {
-    return _khoLuongThongBao.layLuong(_khoaNguoiNhan(maNguoiNhan), () {
+    String khoa = _khoaNguoiNhan(maNguoiNhan);
+    return _khoLuongThongBao.layLuong(khoa, () {
       if (!DieuKhienXacThuc.firebaseSanSang || maNguoiNhan.isEmpty) {
         return Stream.value([]);
       }
@@ -46,6 +72,7 @@ class DieuKhienThongBao {
                 .map((doc) => ThongBaoUngDung.fromMap(doc.data()))
                 .toList();
             danhSach.sort((a, b) => b.ngayTao.compareTo(a.ngayTao));
+            _xuLyBanThongBaoMoi(khoa, danhSach);
             return danhSach;
           });
     });

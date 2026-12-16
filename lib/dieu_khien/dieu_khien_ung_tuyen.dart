@@ -327,17 +327,20 @@ class DieuKhienUngTuyen {
       try {
         await DieuKhienThongBao.instance.guiThongBao(
           maNguoiNhan: maNhaTuyenDungThucTe,
-          tieuDe: 'Có ứng viên mới ứng tuyển',
+          tieuDe: '[Nhà tuyển dụng] Có ứng viên mới ứng tuyển',
           noiDung:
               '$tenUngVienSach vừa nộp CV vào vị trí ${don.tieuDeViecLam}.',
           loai: LoaiThongBao.ungTuyenMoi,
           maLienKet: don.maDon,
         );
 
-        await DichVuThongBao.instance.hienThiThongBao(
-          tieuDe: 'Nộp hồ sơ thành công',
+        await DieuKhienThongBao.instance.guiThongBao(
+          maNguoiNhan: uid,
+          tieuDe: '[Ứng viên] Nộp hồ sơ thành công',
           noiDung:
               'Bạn đã ứng tuyển ${don.tieuDeViecLam} tại $tenCongTyThucTe.',
+          loai: LoaiThongBao.heThong,
+          maLienKet: don.maDon,
         );
       } catch (_) {}
       return null;
@@ -476,7 +479,7 @@ class DieuKhienUngTuyen {
       });
       await _baoNhaTuyenDung(
         don,
-        'Ứng viên đã rút đơn',
+        '[Nhà tuyển dụng] Ứng viên đã rút đơn',
         '${don.tenUngVien} đã rút đơn ở vị trí ${don.tieuDeViecLam}.',
         loai: LoaiThongBao.heThong,
       );
@@ -591,12 +594,12 @@ class DieuKhienUngTuyen {
         });
       });
 
-      String tieuDeTb = 'Cập nhật đơn ứng tuyển';
+      String tieuDeTb = '[Ứng viên] Cập nhật đơn ứng tuyển';
       String noiDungTb = 'Hồ sơ vị trí ${don.tieuDeViecLam} đã được cập nhật.';
       LoaiThongBao loaiTb = LoaiThongBao.heThong;
 
       if (trangThaiMoi == TrangThaiDon.phongVan) {
-        tieuDeTb = 'Lời mời phỏng vấn';
+        tieuDeTb = '[Ứng viên] Lời mời phỏng vấn';
         String thoiGian = ngayPhongVan != null
             ? DinhDang.dinhDangNgayGio(ngayPhongVan)
             : 'sẽ thông báo sau';
@@ -604,12 +607,12 @@ class DieuKhienUngTuyen {
             '${don.tenCongTy} mời bạn phỏng vấn vị trí ${don.tieuDeViecLam} lúc $thoiGian.';
         loaiTb = LoaiThongBao.moiPhongVan;
       } else if (trangThaiMoi == TrangThaiDon.trungTuyen) {
-        tieuDeTb = 'Lời mời nhận việc';
+        tieuDeTb = '[Ứng viên] Chúc mừng! Lời mời nhận việc';
         noiDungTb =
             '${don.tenCongTy} mời bạn nhận việc ở vị trí ${don.tieuDeViecLam}. Mở đơn để trả lời, suất được tính cho người nhận trước.';
         loaiTb = LoaiThongBao.trungTuyen;
       } else if (trangThaiMoi == TrangThaiDon.tuChoi) {
-        tieuDeTb = 'Kết quả hồ sơ ứng tuyển';
+        tieuDeTb = '[Ứng viên] Kết quả hồ sơ ứng tuyển';
         noiDungTb =
             'Rất tiếc hồ sơ ${don.tieuDeViecLam} tại ${don.tenCongTy} chưa phù hợp dịp này.';
         loaiTb = LoaiThongBao.tuChoi;
@@ -662,7 +665,7 @@ class DieuKhienUngTuyen {
     if (loi == null) {
       await _baoNhaTuyenDung(
         don,
-        'Ứng viên đã nhận việc',
+        '[Nhà tuyển dụng] Ứng viên đã nhận việc',
         '${don.tenUngVien} đã nhận việc ở vị trí ${don.tieuDeViecLam}.${vuaDuNguoi ? ' Tin đã tuyển đủ người.' : ''}',
       );
     }
@@ -683,7 +686,7 @@ class DieuKhienUngTuyen {
     if (loi == null) {
       await _baoNhaTuyenDung(
         don,
-        'Ứng viên từ chối nhận việc',
+        '[Nhà tuyển dụng] Ứng viên từ chối nhận việc',
         '${don.tenUngVien} từ chối vị trí ${don.tieuDeViecLam}.${lyDoSach.isEmpty ? '' : ' Lý do: $lyDoSach'}',
       );
     }
@@ -796,6 +799,16 @@ class DieuKhienUngTuyen {
           ).map((e) => e.toMap()).toList(),
         });
       });
+      try {
+        await DieuKhienThongBao.instance.guiThongBao(
+          maNguoiNhan: don.maUngVien,
+          tieuDe: '[Ứng viên] Kết quả phỏng vấn: ${ketQua.tenHienThi}',
+          noiDung:
+              '${don.tenCongTy} đã cập nhật kết quả phỏng vấn cho vị trí ${don.tieuDeViecLam}.',
+          loai: LoaiThongBao.heThong,
+          maLienKet: don.maDon,
+        );
+      } catch (_) {}
       return null;
     } on StateError catch (loi) {
       return loi.message;
@@ -907,8 +920,8 @@ class DieuKhienUngTuyen {
         await DieuKhienThongBao.instance.guiThongBao(
           maNguoiNhan: don.maNhaTuyenDung,
           tieuDe: phanHoi == PhanHoiPhongVan.xacNhanThamGia
-              ? 'Ứng viên xác nhận phỏng vấn'
-              : 'Ứng viên đề xuất đổi lịch phỏng vấn',
+              ? '[Nhà tuyển dụng] Ứng viên xác nhận phỏng vấn'
+              : '[Nhà tuyển dụng] Ứng viên đề xuất đổi lịch phỏng vấn',
           noiDung:
               '${don.tenUngVien} (${don.tieuDeViecLam}): ${phanHoi.tenHienThi}${moTa.isNotEmpty ? ' - $moTa' : ''}.',
           loai: LoaiThongBao.phanHoiPhongVan,
@@ -977,10 +990,13 @@ class DieuKhienUngTuyen {
       String maNguoiNhan = uid == don.maUngVien
           ? don.maNhaTuyenDung
           : don.maUngVien;
+      String nhanNguoiNhan = uid == don.maUngVien
+          ? 'Nhà tuyển dụng'
+          : 'Ứng viên';
       try {
         await DieuKhienThongBao.instance.guiThongBao(
           maNguoiNhan: maNguoiNhan,
-          tieuDe: 'Tin nhắn mới về hồ sơ ứng tuyển',
+          tieuDe: '[$nhanNguoiNhan] Tin nhắn mới về hồ sơ',
           noiDung: '$tenNguoiGui (${don.tieuDeViecLam}): $sach',
           loai: LoaiThongBao.tinNhanDon,
           maLienKet: don.maDon,

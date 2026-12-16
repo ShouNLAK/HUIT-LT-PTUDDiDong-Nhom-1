@@ -756,22 +756,24 @@ class _ManHinhHoSoUngVienState extends State<ManHinhHoSoUngVien> {
               icon: const Icon(Icons.description_outlined),
               label: const Text('Xem & Xuất mẫu CV PDF chuẩn từ Hồ sơ'),
             ),
-            const SizedBox(height: 8),
-            FilledButton.tonalIcon(
-              onPressed: _dangDocAi ? null : _moChonCvDeVietHoSo,
-              icon: _dangDocAi
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.auto_awesome),
-              label: Text(
-                _dangDocAi
-                    ? 'Đang phân tích & viết theo CV có sẵn...'
-                    : 'Viết theo hồ sơ CV có sẵn',
+            if (DichVuAiCv.batTinhNangAiCv) ...[
+              const SizedBox(height: 8),
+              FilledButton.tonalIcon(
+                onPressed: _dangDocAi ? null : _moChonCvDeVietHoSo,
+                icon: _dangDocAi
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.auto_awesome),
+                label: Text(
+                  _dangDocAi
+                      ? 'Đang phân tích & viết theo CV có sẵn...'
+                      : 'Viết theo hồ sơ CV có sẵn',
+                ),
               ),
-            ),
+            ],
             const SizedBox(height: 14),
             Card(
               child: Padding(
@@ -970,10 +972,11 @@ class _ManHinhHoSoUngVienState extends State<ManHinhHoSoUngVien> {
                               trailing: PopupMenuButton<String>(
                                 onSelected: (lenh) => _xuLyMenuCv(lenh, cv),
                                 itemBuilder: (ctx) => [
-                                  const PopupMenuItem(
-                                    value: 'ai_dich',
-                                    child: Text('Viết theo hồ sơ CV có sẵn'),
-                                  ),
+                                  if (DichVuAiCv.batTinhNangAiCv)
+                                    const PopupMenuItem(
+                                      value: 'ai_dich',
+                                      child: Text('Viết theo hồ sơ CV có sẵn'),
+                                    ),
                                   if (!cv.laMacDinh)
                                     const PopupMenuItem(
                                       value: 'mac_dinh',

@@ -472,7 +472,7 @@ class _KhungHienThiCvState extends State<KhungHienThiCv> {
                 ),
             ],
           ),
-          if (widget.choPhepPhanTichAi) ...[
+          if (DichVuAiCv.batTinhNangAiCv && widget.choPhepPhanTichAi) ...[
             const SizedBox(height: 12),
             _khungPhanTichAiGemma(context),
           ],

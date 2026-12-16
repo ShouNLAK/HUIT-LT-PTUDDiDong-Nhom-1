@@ -327,6 +327,8 @@ class DichVuAiCv {
   DichVuAiCv._();
   static final DichVuAiCv instance = DichVuAiCv._();
 
+  static const bool batTinhNangAiCv = false;
+
   static const String tenMoHinh = 'gemma-4-31b-it';
 
   static const List<String> danhSachMoHinhDuPhong = [
@@ -545,8 +547,8 @@ QUY TẮC BẮT BUỘC:
           );
 
           try {
-            Duration timeout = model == tenMoHinh
-                ? const Duration(seconds: 42)
+            Duration timeout = laGemma
+                ? const Duration(seconds: 60)
                 : const Duration(seconds: 30);
             http.Response phanHoi = await client
                 .post(
