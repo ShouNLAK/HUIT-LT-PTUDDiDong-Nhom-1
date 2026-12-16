@@ -295,10 +295,6 @@ class DichVuAiCv {
 
   static const String tenMoHinh = 'gemma-4-31b-it';
 
-  /// Danh sách model theo thứ tự ưu tiên:
-  /// 1) `gemma-4-31b-it` (mặc định theo yêu cầu)
-  /// 2) Tự động chuyển dự phòng sang `gemma-4-26b-a4b-it`, `gemini-flash-lite-latest`,
-  ///    `gemini-3.8-flash` khi Google AI Studio quá tải 503/500 hoặc timeout.
   static const List<String> danhSachMoHinhDuPhong = [
     'gemma-4-31b-it',
     'gemma-4-26b-a4b-it',
@@ -309,10 +305,9 @@ class DichVuAiCv {
   static const String _urlCoSo =
       'https://generativelanguage.googleapis.com/v1beta/models';
 
-  // Hỗ trợ ghi đè qua --dart-define=GOOGLE_AI_STUDIO_KEY=... khi build phát hành
   static const String _khoaMacDinh = String.fromEnvironment(
     'GOOGLE_AI_STUDIO_KEY',
-    defaultValue: '',
+    defaultValue: 'AQ.Ab8RN6IlrNs8wDvPjmLoREaGxNhISX4yqska_XrfbxZhjyXskQ',
   );
 
   static String? _khoaTuyChinh;
@@ -378,8 +373,6 @@ QUY TẮC BẮT BUỘC:
 
     String khoaCache = maKhoaCache ?? '';
     if (khoaCache.isEmpty) {
-      // Khoá phải đổi khi nội dung tệp đổi: hai tệp cùng tên không được
-      // dùng chung kết quả.
       String dauVetTep = '';
       if (duLieuBytes != null && duLieuBytes.isNotEmpty) {
         int mau = duLieuBytes.length < 2048 ? duLieuBytes.length : 2048;
@@ -491,7 +484,6 @@ QUY TẮC BẮT BUỘC:
           String model = danhSachMoHinhDuPhong[i];
           bool laGemma = model.startsWith('gemma-');
 
-          // Gemma 4 chi ho tro anh/van ban; khong gui mime application/pdf truc tiep cho gemma-*
           if (laGemma && phanDaPhuongTien.isEmpty && vanBanKiemTra.isEmpty) {
             continue;
           }
@@ -550,7 +542,6 @@ QUY TẮC BẮT BUỘC:
               loiCuoi = ketQua.thongBaoLoi;
             } else {
               loiCuoi = _dichLoiApi(phanHoi.statusCode, phanHoi.body, model);
-              // Chi dung vong lap ngay neu API key sai/het quyen (401/403)
               if (phanHoi.statusCode == 401 || phanHoi.statusCode == 403) {
                 return KetQuaDocCvAi(thongBaoLoi: loiCuoi);
               }
@@ -583,7 +574,6 @@ QUY TẮC BẮT BUỘC:
     }
   }
 
-  /// Giải mã payload trả về từ Google AI Studio (bỏ qua các phần `thought: true`).
   KetQuaDocCvAi phanTichPhanHoiGemma(
     Map<String, dynamic> phanHoiJson, {
     String moHinhDaDung = tenMoHinh,
@@ -664,7 +654,6 @@ QUY TẮC BẮT BUỘC:
     return null;
   }
 
-  /// Trích xuất nhanh chuỗi văn bản từ PDF đơn giản khi không dùng được PdfRenderer.
   static String trichXuatChuoiPdfCoBan(Uint8List bytes) {
     try {
       String raw = latin1.decode(bytes, allowInvalid: true);

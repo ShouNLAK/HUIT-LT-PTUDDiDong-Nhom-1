@@ -275,6 +275,7 @@ NhanTrangThai taoNhanTrangThaiDon(TrangThaiDon trangThai, [BuildContext? context
             : GiaoDienChung.mauCanhBaoNen,
       );
     case TrangThaiDon.trungTuyen:
+    case TrangThaiDon.daNhanViec:
       return NhanTrangThai(
         nhan: trangThai.tenHienThi,
         mauChu: context != null
@@ -285,6 +286,7 @@ NhanTrangThai taoNhanTrangThaiDon(TrangThaiDon trangThai, [BuildContext? context
             : GiaoDienChung.mauThanhCongNen,
       );
     case TrangThaiDon.tuChoi:
+    case TrangThaiDon.tuChoiNhanViec:
       return NhanTrangThai(
         nhan: trangThai.tenHienThi,
         mauChu: context != null
@@ -306,4 +308,3 @@ NhanTrangThai taoNhanTrangThaiDon(TrangThaiDon trangThai, [BuildContext? context
       );
   }
 }
-

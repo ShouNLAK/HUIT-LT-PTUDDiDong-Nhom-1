@@ -38,6 +38,10 @@ class ViecLam {
   final DateTime ngayTao;
   final TrangThaiViecLam trangThai;
   final int soLuongUngVien;
+
+  final int soLuongTuyen;
+
+  final int soLuongDaTuyen;
   final double viDo;
   final double kinhDo;
   final String logoCongTyUrl;
@@ -62,6 +66,8 @@ class ViecLam {
     required this.ngayTao,
     this.trangThai = TrangThaiViecLam.dangMo,
     this.soLuongUngVien = 0,
+    this.soLuongTuyen = 0,
+    this.soLuongDaTuyen = 0,
     this.viDo = DuLieuHangSo.viDoMacDinh,
     this.kinhDo = DuLieuHangSo.kinhDoMacDinh,
     this.logoCongTyUrl = '',
@@ -80,7 +86,22 @@ class ViecLam {
     return homNay.isAfter(cuoiNgayHanNop);
   }
 
-  bool get dangNhanHoSo => trangThai == TrangThaiViecLam.dangMo && !daHetHan;
+  bool get daTuyenDu => soLuongTuyen > 0 && soLuongDaTuyen >= soLuongTuyen;
+
+  int get soChoConLai => daTuyenDu ? 0 : soLuongTuyen - soLuongDaTuyen;
+
+  String get chuoiSoCho =>
+      soLuongTuyen > 0 ? 'Còn $soChoConLai/$soLuongTuyen chỗ' : '';
+
+  bool get dangNhanHoSo =>
+      trangThai == TrangThaiViecLam.dangMo && !daHetHan && !daTuyenDu;
+
+  String get nhanTinhTrang {
+    if (trangThai == TrangThaiViecLam.daDong) return 'Đã đóng';
+    if (daTuyenDu) return 'Đã tuyển đủ';
+    if (daHetHan) return 'Hết hạn';
+    return 'Đang mở';
+  }
 
   bool get laLuongThoaThuan => luongToiThieu <= 0 && luongToiDa <= 0;
 
@@ -116,6 +137,8 @@ class ViecLam {
     DateTime? ngayTao,
     TrangThaiViecLam? trangThai,
     int? soLuongUngVien,
+    int? soLuongTuyen,
+    int? soLuongDaTuyen,
     double? viDo,
     double? kinhDo,
     String? logoCongTyUrl,
@@ -140,6 +163,8 @@ class ViecLam {
       ngayTao: ngayTao ?? this.ngayTao,
       trangThai: trangThai ?? this.trangThai,
       soLuongUngVien: soLuongUngVien ?? this.soLuongUngVien,
+      soLuongTuyen: soLuongTuyen ?? this.soLuongTuyen,
+      soLuongDaTuyen: soLuongDaTuyen ?? this.soLuongDaTuyen,
       viDo: viDo ?? this.viDo,
       kinhDo: kinhDo ?? this.kinhDo,
       logoCongTyUrl: logoCongTyUrl ?? this.logoCongTyUrl,
@@ -167,6 +192,8 @@ class ViecLam {
       'ngayTao': ngayTao.toIso8601String(),
       'trangThai': trangThai.ma,
       'soLuongUngVien': soLuongUngVien,
+      'soLuongTuyen': soLuongTuyen,
+      'soLuongDaTuyen': soLuongDaTuyen,
       'viDo': viDo,
       'kinhDo': kinhDo,
       'logoCongTyUrl': logoCongTyUrl,
@@ -215,6 +242,8 @@ class ViecLam {
       ngayTao: DinhDang.docNgayAnToan(duLieu['ngayTao']),
       trangThai: TrangThaiViecLam.tuMa(duLieu['trangThai']?.toString()),
       soLuongUngVien: _docSoLuongAnToan(duLieu['soLuongUngVien']),
+      soLuongTuyen: _docSoLuongAnToan(duLieu['soLuongTuyen']),
+      soLuongDaTuyen: _docSoLuongAnToan(duLieu['soLuongDaTuyen']),
       viDo: _docToaDo(duLieu['viDo'], toaDoMacDinh[0], -90, 90),
       kinhDo: _docToaDo(duLieu['kinhDo'], toaDoMacDinh[1], -180, 180),
       logoCongTyUrl: DichVuKhoiPhucFirebase.instance.chonLogoCongTy(
@@ -278,4 +307,3 @@ class ViecLam {
     return [];
   }
 }
-

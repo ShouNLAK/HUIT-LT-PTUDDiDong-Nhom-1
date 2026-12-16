@@ -219,7 +219,6 @@ class DichVuBanDo {
       }
     }
 
-    // Quet tu phai sang trai trong display_name de tranh nham ten duong (vd: Dien Bien Phu)
     List<String> phan = chuoiDiaChi.split(',');
     for (int i = phan.length - 1; i >= 0; i--) {
       String doan = phan[i].trim();
@@ -418,4 +417,3 @@ class DichVuBanDo {
     }
   }
 }
-

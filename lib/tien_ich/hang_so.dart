@@ -236,7 +236,6 @@ class DuLieuHangSo {
     return toaDoTheoThanhPho[chuan] ?? [viDoMacDinh, kinhDoMacDinh];
   }
 
-  // Anh xa cac chuoi khong dau cu ve gia tri co dau trong danh muc hien tai
   static String chuanHoaGiaTriDanhMuc(
     String dauVao,
     List<String> danhMuc, {

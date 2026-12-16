@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../dieu_khien/dieu_khien_ung_tuyen.dart';
+import '../../dieu_khien/dieu_khien_viec_lam.dart';
 import '../../dieu_khien/dieu_khien_xac_thuc.dart';
 import '../../mo_hinh/don_ung_tuyen.dart';
-import '../../mo_hinh/ho_so_ung_vien.dart';
+import '../../mo_hinh/viec_lam.dart';
+import '../../nghiep_vu/quy_tac_tuyen_dung.dart';
 import '../../thanh_phan/danh_sach_rut_gon.dart';
 import '../../thanh_phan/hieu_ung_xuat_hien.dart';
 import '../../thanh_phan/khung_hien_thi_cv.dart';
@@ -25,8 +28,11 @@ class ManHinhXemCvUngVien extends StatefulWidget {
 
 class _ManHinhXemCvUngVienState extends State<ManHinhXemCvUngVien> {
   late DonUngTuyen _donHienTai;
-  late final TextEditingController _ghiChuController;
-  HoSoUngVien? _hoSoCapNhat;
+  final TextEditingController _ghiChuController = TextEditingController();
+  bool _dangTaiGhiChu = false;
+  bool _loiTaiGhiChu = false;
+  ViecLam? _viec;
+  StreamSubscription<List<ViecLam>>? _ngheTin;
   bool _dangXuLy = false;
   bool _dangLuuDanhGia = false;
   late final ValueNotifier<double> _diemChuyenMon;
@@ -37,13 +43,40 @@ class _ManHinhXemCvUngVienState extends State<ManHinhXemCvUngVien> {
   void initState() {
     super.initState();
     _donHienTai = widget.donUngTuyen;
-    _ghiChuController = TextEditingController(
-      text: widget.donUngTuyen.ghiChuNhaTuyenDung,
-    );
     _diemChuyenMon = ValueNotifier(widget.donUngTuyen.diemChuyenMon);
     _diemKinhNghiem = ValueNotifier(widget.donUngTuyen.diemKinhNghiem);
     _diemThaiDo = ValueNotifier(widget.donUngTuyen.diemThaiDo);
-    _taiThemThongTinCv();
+    _ngheTin = DieuKhienViecLam.instance
+        .luongViecTheoNhaTuyenDung(widget.donUngTuyen.maNhaTuyenDung)
+        .listen((danhSach) {
+          for (ViecLam viec in danhSach) {
+            if (viec.maViecLam == widget.donUngTuyen.maViecLam && mounted) {
+              setState(() => _viec = viec);
+            }
+          }
+        }, onError: (_) {});
+    _taiGhiChuNoiBo();
+  }
+
+  Future<void> _taiGhiChuNoiBo() async {
+    setState(() {
+      _dangTaiGhiChu = true;
+      _loiTaiGhiChu = false;
+    });
+    String? ghiChu;
+    try {
+      ghiChu = await DieuKhienUngTuyen.instance.layGhiChuNoiBo(
+        widget.donUngTuyen.maDon,
+      );
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _dangTaiGhiChu = false;
+      _loiTaiGhiChu = ghiChu == null;
+      if (ghiChu != null) {
+        _ghiChuController.text = ghiChu;
+      }
+    });
   }
 
   Future<void> _saoChepLienHe(String nhan, String giaTri) async {
@@ -84,6 +117,7 @@ class _ManHinhXemCvUngVienState extends State<ManHinhXemCvUngVien> {
 
   @override
   void dispose() {
+    _ngheTin?.cancel();
     _ghiChuController.dispose();
     _diemChuyenMon.dispose();
     _diemKinhNghiem.dispose();
@@ -91,13 +125,33 @@ class _ManHinhXemCvUngVienState extends State<ManHinhXemCvUngVien> {
     super.dispose();
   }
 
-  Future<void> _taiThemThongTinCv() async {
-    HoSoUngVien? hoSo = await DieuKhienXacThuc.instance.layHoSoUngVienTheoMa(
-      _donHienTai.maUngVien,
-    );
-    if (mounted && hoSo != null) {
-      setState(() => _hoSoCapNhat = hoSo);
+  Future<void> _ghiKetQuaPhongVan(
+    DonUngTuyen don,
+    KetQuaPhongVan ketQua,
+  ) async {
+    if (_dangXuLy) {
+      return;
     }
+    String? loi = QuyTacTuyenDung.kiemTraGhiKetQua(don, DateTime.now());
+    if (loi == null) {
+      setState(() => _dangXuLy = true);
+      loi = await DieuKhienUngTuyen.instance.ghiKetQuaPhongVan(don, ketQua);
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _dangXuLy = false;
+        if (loi == null) {
+          _donHienTai = don.copyWith(ketQuaPhongVan: ketQua);
+        }
+      });
+    }
+    ThongBaoSnackbar.hienThi(
+      context,
+      loi ?? 'Đã ghi kết quả: ${ketQua.tenHienThi}.',
+      laLoi: loi != null,
+      laThanhCong: loi == null,
+    );
   }
 
   Future<void> _luuGhiChu() async {
@@ -110,24 +164,17 @@ class _ManHinhXemCvUngVienState extends State<ManHinhXemCvUngVien> {
       return;
     }
     setState(() => _dangXuLy = true);
-    String? loi = await DieuKhienUngTuyen.instance.capNhatGhiChuNhaTuyenDung(
+    String? loi = await DieuKhienUngTuyen.instance.luuGhiChuNoiBo(
       maDon: _donHienTai.maDon,
       ghiChu: _ghiChuController.text,
     );
     if (!mounted) {
       return;
     }
-    setState(() {
-      _dangXuLy = false;
-      if (loi == null) {
-        _donHienTai = _donHienTai.copyWith(
-          ghiChuNhaTuyenDung: _ghiChuController.text.trim(),
-        );
-      }
-    });
+    setState(() => _dangXuLy = false);
     ThongBaoSnackbar.hienThi(
       context,
-      loi ?? 'Đã lưu ghi chú đánh giá ứng viên.',
+      loi ?? 'Đã lưu ghi chú nội bộ.',
       laLoi: loi != null,
       laThanhCong: loi == null,
     );
@@ -136,8 +183,7 @@ class _ManHinhXemCvUngVienState extends State<ManHinhXemCvUngVien> {
   Future<void> _moHopThoaiMoiPhongVan() async {
     _KetQuaMoiPhongVan? ketQua = await showDialog<_KetQuaMoiPhongVan>(
       context: context,
-      builder: (_) =>
-          _HopThoaiMoiPhongVan(ghiChuBanDau: _ghiChuController.text.trim()),
+      builder: (_) => _HopThoaiMoiPhongVan(don: _donHienTai),
     );
     if (ketQua != null && mounted) {
       await _capNhatTrangThai(
@@ -150,12 +196,16 @@ class _ManHinhXemCvUngVienState extends State<ManHinhXemCvUngVien> {
     }
   }
 
-  Future<void> _xacNhanKetQua(TrangThaiDon trangThaiMoi) async {
+  Future<void> _xacNhanKetQua(
+    TrangThaiDon trangThaiMoi, {
+    String? canhBao,
+  }) async {
     String? ghiChu = await showDialog<String>(
       context: context,
       builder: (_) => _HopThoaiXacNhanKetQua(
         tenUngVien: _donHienTai.tenUngVien,
         trungTuyen: trangThaiMoi == TrangThaiDon.trungTuyen,
+        canhBao: canhBao,
       ),
     );
     if (ghiChu != null && mounted) {
@@ -188,13 +238,15 @@ class _ManHinhXemCvUngVienState extends State<ManHinhXemCvUngVien> {
     setState(() {
       _dangXuLy = false;
       if (loi == null) {
-        _ghiChuController.text = ghiChu;
         _donHienTai = _donHienTai.copyWith(
           trangThai: trangThaiMoi,
           ngayPhongVan: ngayPhongVan,
           hinhThucPhongVan: hinhThucPhongVan,
           diaDiemPhongVan: diaDiemPhongVan,
           ghiChuNhaTuyenDung: ghiChu,
+          ketQuaPhongVan: trangThaiMoi == TrangThaiDon.phongVan
+              ? KetQuaPhongVan.chuaGhi
+              : null,
         );
       }
     });
@@ -224,35 +276,26 @@ class _ManHinhXemCvUngVienState extends State<ManHinhXemCvUngVien> {
           DonUngTuyen don = _donHienTai;
           for (DonUngTuyen item in (donSnap.data ?? const [])) {
             if (item.maDon == _donHienTai.maDon) {
-              don = item;
+              don = _donHienTai = item;
               break;
             }
           }
-          List<String> viTri = don.viTriMongMuon.isNotEmpty
-              ? don.viTriMongMuon
-              : (_hoSoCapNhat?.viTriMongMuon ?? []);
-          List<String> kyNang = don.kyNangUngVien.isNotEmpty
-              ? don.kyNangUngVien
-              : (_hoSoCapNhat?.kyNang ?? []);
-          String kinhNghiem = don.kinhNghiemUngVien.isNotEmpty
-              ? don.kinhNghiemUngVien
-              : (_hoSoCapNhat?.kinhNghiem ?? '');
-          String hocVan = don.hocVanUngVien.isNotEmpty
-              ? don.hocVanUngVien
-              : (_hoSoCapNhat?.hocVan ?? '');
-          String mucTieu = don.mucTieuNgheNghiep.isNotEmpty
-              ? don.mucTieuNgheNghiep
-              : (_hoSoCapNhat?.mucTieuNgheNghiep ?? '');
-
-          bool coTheMoiPv = don.trangThai.coTheChuyenSang(
-            TrangThaiDon.phongVan,
-          );
-          bool coTheTrungTuyen = don.trangThai.coTheChuyenSang(
-            TrangThaiDon.trungTuyen,
-          );
-          bool coTheTuChoi = don.trangThai.coTheChuyenSang(
-            TrangThaiDon.tuChoi,
-          );
+          List<String> viTri = don.viTriMongMuon;
+          List<String> kyNang = don.kyNangUngVien;
+          String kinhNghiem = don.kinhNghiemUngVien;
+          String hocVan = don.hocVanUngVien;
+          String mucTieu = don.mucTieuNgheNghiep;
+          String? loiMoiNhanViec = _viec == null
+              ? QuyTacTuyenDung.kiemTraDonDuocMoi(don)
+              : QuyTacTuyenDung.kiemTraMoiNhanViec(don, _viec);
+          int soDangCho = (donSnap.data ?? const <DonUngTuyen>[])
+              .where(
+                (d) =>
+                    d.maViecLam == don.maViecLam &&
+                    d.maDon != don.maDon &&
+                    d.trangThai == TrangThaiDon.trungTuyen,
+              )
+              .length;
 
           return ListView(
             padding: const EdgeInsets.all(16),
@@ -440,6 +483,35 @@ class _ManHinhXemCvUngVienState extends State<ManHinhXemCvUngVien> {
                             ),
                           ),
                         ],
+                        if (don.trangThai == TrangThaiDon.phongVan ||
+                            don.ketQuaPhongVan != KetQuaPhongVan.chuaGhi) ...[
+                          const SizedBox(height: 6),
+                          Text('Kết quả: ${don.ketQuaPhongVan.tenHienThi}'),
+                        ],
+                        if (don.trangThai == TrangThaiDon.phongVan) ...[
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              for (KetQuaPhongVan ketQua in const [
+                                KetQuaPhongVan.vangMat,
+                                KetQuaPhongVan.daPhongVan,
+                              ]) ...[
+                                if (ketQua == KetQuaPhongVan.daPhongVan)
+                                  const SizedBox(width: 10),
+                                Expanded(
+                                  child: OutlinedButton(
+                                    onPressed:
+                                        _dangXuLy ||
+                                            don.ketQuaPhongVan == ketQua
+                                        ? null
+                                        : () => _ghiKetQuaPhongVan(don, ketQua),
+                                    child: Text(ketQua.tenHienThi),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -552,7 +624,6 @@ class _ManHinhXemCvUngVienState extends State<ManHinhXemCvUngVien> {
                           kinhNghiem: kinhNghiem,
                           hocVan: hocVan,
                           thuGioiThieu: don.thuGioiThieu,
-                          hoSoDuPhong: _hoSoCapNhat,
                         ),
                       ],
                     ),
@@ -580,31 +651,73 @@ class _ManHinhXemCvUngVienState extends State<ManHinhXemCvUngVien> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Ghi chú của Nhà tuyển dụng',
+                          'Ghi chú nội bộ',
                           style: TextStyle(
                             fontSize: 15.5,
                             fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Chỉ bạn xem được, ứng viên không thấy phần này.',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: GiaoDienChung.mauChuPhuTheoTheme(context),
                           ),
                         ),
                         const SizedBox(height: 8),
                         TextField(
                           controller: _ghiChuController,
                           maxLines: 3,
-                          readOnly: don.trangThai == TrangThaiDon.daRut,
-                          decoration: const InputDecoration(
-                            hintText:
-                                'Nhập nhận xét hoặc lời nhắn cho ứng viên...',
+                          readOnly:
+                              _dangTaiGhiChu ||
+                              _loiTaiGhiChu ||
+                              don.trangThai == TrangThaiDon.daRut,
+                          decoration: InputDecoration(
+                            hintText: _dangTaiGhiChu
+                                ? 'Đang tải ghi chú...'
+                                : 'Nhập nhận xét về ứng viên...',
                           ),
                         ),
-                        if (don.trangThai != TrangThaiDon.daRut) ...[
+                        if (_loiTaiGhiChu) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            'Chưa tải được ghi chú. Kiểm tra kết nối mạng và bản firestore.rules đã publish.',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: GiaoDienChung.mauLoiTheoTheme(context),
+                            ),
+                          ),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              onPressed: _taiGhiChuNoiBo,
+                              child: const Text('Tải lại'),
+                            ),
+                          ),
+                        ] else if (don.trangThai != TrangThaiDon.daRut) ...[
                           const SizedBox(height: 10),
                           Align(
                             alignment: Alignment.centerRight,
                             child: OutlinedButton(
-                              onPressed: _dangXuLy ? null : _luuGhiChu,
+                              onPressed: _dangXuLy || _dangTaiGhiChu
+                                  ? null
+                                  : _luuGhiChu,
                               child: const Text('Lưu ghi chú'),
                             ),
                           ),
+                        ],
+                        if (don.ghiChuNhaTuyenDung.trim().isNotEmpty) ...[
+                          const Divider(height: 24),
+                          const Text(
+                            'Lời nhắn ứng viên đang thấy',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(don.ghiChuNhaTuyenDung),
                         ],
                       ],
                     ),
@@ -618,58 +731,77 @@ class _ManHinhXemCvUngVienState extends State<ManHinhXemCvUngVien> {
                 tenNguoiHienTai: tenNtd,
                 vaiTroNguoiHienTai: 'nha_tuyen_dung',
               ),
-              if (coTheMoiPv || coTheTrungTuyen || coTheTuChoi) ...[
+              if (don.trangThai == TrangThaiDon.trungTuyen) ...[
+                const SizedBox(height: 18),
+                const Text(
+                  'Đang chờ ứng viên trả lời lời mời nhận việc.',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ],
+              if (don.trangThai.dangXuLy) ...[
                 const SizedBox(height: 18),
                 const Text(
                   'Quyết định tuyển dụng',
                   style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 10),
-                if (coTheMoiPv)
-                  NutChinhXuLy(
-                    nhan: don.trangThai == TrangThaiDon.phongVan
-                        ? 'Cập nhật lịch phỏng vấn'
-                        : 'Mời phỏng vấn',
-                    dangTai: _dangXuLy,
-                    mauNen: GiaoDienChung.mauCanhBao,
-                    khiBam: _moHopThoaiMoiPhongVan,
-                  ),
-                if (coTheTrungTuyen || coTheTuChoi) ...[
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      if (coTheTrungTuyen)
-                        Expanded(
-                          child: FilledButton(
-                            style: FilledButton.styleFrom(
-                              backgroundColor: GiaoDienChung.mauThanhCong,
-                            ),
-                            onPressed: _dangXuLy
-                                ? null
-                                : () => _xacNhanKetQua(TrangThaiDon.trungTuyen),
-                            child: const Text('Trúng tuyển'),
+                NutChinhXuLy(
+                  nhan: don.trangThai == TrangThaiDon.phongVan
+                      ? 'Cập nhật lịch phỏng vấn'
+                      : 'Mời phỏng vấn',
+                  dangTai: _dangXuLy,
+                  mauNen: GiaoDienChung.mauCanhBao,
+                  khiBam: _moHopThoaiMoiPhongVan,
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: GiaoDienChung.mauThanhCong,
+                        ),
+                        onPressed: _dangXuLy || loiMoiNhanViec != null
+                            ? null
+                            : () => _xacNhanKetQua(
+                                TrangThaiDon.trungTuyen,
+                                canhBao: _viec == null
+                                    ? null
+                                    : QuyTacTuyenDung.canhBaoMoiDu(
+                                        _viec!,
+                                        soDangCho,
+                                      ),
+                              ),
+                        child: const Text('Mời nhận việc'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: GiaoDienChung.mauLoiTheoTheme(
+                            context,
+                          ),
+                          side: BorderSide(
+                            color: GiaoDienChung.mauLoiTheoTheme(context),
                           ),
                         ),
-                      if (coTheTrungTuyen && coTheTuChoi)
-                        const SizedBox(width: 10),
-                      if (coTheTuChoi)
-                        Expanded(
-                          child: OutlinedButton(
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: GiaoDienChung.mauLoiTheoTheme(
-                                context,
-                              ),
-                              side: BorderSide(
-                                color: GiaoDienChung.mauLoiTheoTheme(context),
-                              ),
-                            ),
-                            onPressed: _dangXuLy
-                                ? null
-                                : () => _xacNhanKetQua(TrangThaiDon.tuChoi),
-                            child: const Text('Từ chối'),
-                          ),
-                        ),
-                    ],
+                        onPressed: _dangXuLy
+                            ? null
+                            : () => _xacNhanKetQua(TrangThaiDon.tuChoi),
+                        child: const Text('Từ chối'),
+                      ),
+                    ),
+                  ],
+                ),
+                if (loiMoiNhanViec != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    loiMoiNhanViec,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: GiaoDienChung.mauChuPhuTheoTheme(context),
+                    ),
                   ),
                 ],
               ],
@@ -829,9 +961,9 @@ class _ManHinhXemCvUngVienState extends State<ManHinhXemCvUngVien> {
 }
 
 class _HopThoaiMoiPhongVan extends StatefulWidget {
-  final String ghiChuBanDau;
+  final DonUngTuyen don;
 
-  const _HopThoaiMoiPhongVan({required this.ghiChuBanDau});
+  const _HopThoaiMoiPhongVan({required this.don});
 
   @override
   State<_HopThoaiMoiPhongVan> createState() => _HopThoaiMoiPhongVanState();
@@ -840,15 +972,31 @@ class _HopThoaiMoiPhongVan extends StatefulWidget {
 class _HopThoaiMoiPhongVanState extends State<_HopThoaiMoiPhongVan> {
   DateTime _ngayChon = DateTime.now().add(const Duration(days: 2));
   TimeOfDay _gioChon = const TimeOfDay(hour: 9, minute: 30);
-  String _hinhThuc = 'Trực tiếp tại văn phòng';
+  static const List<String> _dsHinhThuc = [
+    'Trực tiếp tại văn phòng',
+    'Phỏng vấn trực tuyến (Meet/Zoom)',
+  ];
+  String _hinhThuc = _dsHinhThuc.first;
   String? _loi;
-  final TextEditingController _diaDiemCtrl = TextEditingController();
+  late final TextEditingController _diaDiemCtrl;
   late final TextEditingController _ghiChuCtrl;
 
   @override
   void initState() {
     super.initState();
-    _ghiChuCtrl = TextEditingController(text: widget.ghiChuBanDau);
+    DonUngTuyen don = widget.don;
+    _ghiChuCtrl = TextEditingController(text: don.ghiChuNhaTuyenDung.trim());
+    _diaDiemCtrl = TextEditingController(text: don.diaDiemPhongVan);
+    if (_dsHinhThuc.contains(don.hinhThucPhongVan)) {
+      _hinhThuc = don.hinhThucPhongVan;
+    }
+    DateTime? lich = don.phanHoiPhongVan == PhanHoiPhongVan.deXuatDoiLich
+        ? don.deXuatNgayPhongVan ?? don.ngayPhongVan
+        : don.ngayPhongVan;
+    if (lich != null) {
+      _ngayChon = lich;
+      _gioChon = TimeOfDay.fromDateTime(lich);
+    }
   }
 
   @override
@@ -914,15 +1062,9 @@ class _HopThoaiMoiPhongVanState extends State<_HopThoaiMoiPhongVan> {
                 labelText: 'Hình thức',
                 isDense: true,
               ),
-              items: const [
-                DropdownMenuItem(
-                  value: 'Trực tiếp tại văn phòng',
-                  child: Text('Trực tiếp tại văn phòng'),
-                ),
-                DropdownMenuItem(
-                  value: 'Phỏng vấn trực tuyến (Meet/Zoom)',
-                  child: Text('Phỏng vấn trực tuyến (Meet/Zoom)'),
-                ),
+              items: [
+                for (String hinhThuc in _dsHinhThuc)
+                  DropdownMenuItem(value: hinhThuc, child: Text(hinhThuc)),
               ],
               onChanged: (v) {
                 if (v != null) {
@@ -1034,10 +1176,12 @@ class _KetQuaMoiPhongVan {
 class _HopThoaiXacNhanKetQua extends StatefulWidget {
   final String tenUngVien;
   final bool trungTuyen;
+  final String? canhBao;
 
   const _HopThoaiXacNhanKetQua({
     required this.tenUngVien,
     required this.trungTuyen,
+    this.canhBao,
   });
 
   @override
@@ -1054,7 +1198,7 @@ class _HopThoaiXacNhanKetQuaState extends State<_HopThoaiXacNhanKetQua> {
     super.initState();
     _loiNhanCtrl = TextEditingController(
       text: widget.trungTuyen
-          ? 'Chúc mừng bạn đã vượt qua vòng phỏng vấn. Bộ phận nhân sự sẽ liên hệ trao đổi thư mời nhận việc.'
+          ? 'Chúc mừng bạn đã được chọn. Vui lòng nhận hoặc từ chối lời mời ngay trong đơn ứng tuyển này.'
           : 'Cảm ơn bạn đã quan tâm đến vị trí. Hồ sơ được lưu trong ngân hàng ứng viên cho đợt tuyển dụng tiếp theo.',
     );
   }
@@ -1069,7 +1213,7 @@ class _HopThoaiXacNhanKetQuaState extends State<_HopThoaiXacNhanKetQua> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text(
-        widget.trungTuyen ? 'Xác nhận trúng tuyển' : 'Từ chối hồ sơ',
+        widget.trungTuyen ? 'Mời nhận việc' : 'Từ chối hồ sơ',
       ),
       content: Form(
         key: _khoaForm,
@@ -1078,9 +1222,19 @@ class _HopThoaiXacNhanKetQuaState extends State<_HopThoaiXacNhanKetQua> {
           children: [
             Text(
               widget.trungTuyen
-                  ? 'Thông báo kết quả trúng tuyển cho ${widget.tenUngVien}?'
+                  ? 'Gửi lời mời nhận việc cho ${widget.tenUngVien}?'
                   : 'Gửi thông báo từ chối cho ${widget.tenUngVien}?',
             ),
+            if (widget.canhBao != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                widget.canhBao!,
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: GiaoDienChung.mauCanhBaoTheoTheme(context),
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             TextFormField(
               controller: _loiNhanCtrl,
@@ -1114,10 +1268,9 @@ class _HopThoaiXacNhanKetQuaState extends State<_HopThoaiXacNhanKetQua> {
             }
             Navigator.pop(context, _loiNhanCtrl.text.trim());
           },
-          child: Text(widget.trungTuyen ? 'Xác nhận tuyển' : 'Từ chối'),
+          child: Text(widget.trungTuyen ? 'Gửi lời mời' : 'Từ chối'),
         ),
       ],
     );
   }
 }
-

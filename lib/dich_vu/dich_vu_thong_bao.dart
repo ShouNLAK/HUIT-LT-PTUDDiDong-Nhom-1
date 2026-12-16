@@ -28,9 +28,7 @@ class DichVuThongBao {
       );
       await _congCuThongBao.initialize(settings: caiDatChung);
       _daKhoiTao = true;
-    } catch (_) {
-      // Bo qua neu moi truong thu nghiem khong ho tro plugin
-    }
+    } catch (_) {}
   }
 
   Future<void> xinQuyenThongBao() async {
@@ -120,4 +118,3 @@ class DichVuThongBao {
     } catch (_) {}
   }
 }
-

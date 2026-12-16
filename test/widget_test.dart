@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -188,7 +189,7 @@ void main() {
       expect(VaiTroNguoiDung.nhaTuyenDung.tenHienThi, 'Nhà tuyển dụng');
       expect(TrangThaiDon.daNop.tenHienThi, 'Đã nộp');
       expect(TrangThaiDon.phongVan.tenHienThi, 'Mời phỏng vấn');
-      expect(TrangThaiDon.trungTuyen.tenHienThi, 'Trúng tuyển');
+      expect(TrangThaiDon.trungTuyen.tenHienThi, 'Mời nhận việc');
     });
 
     test('Du 34 tinh thanh Viet Nam va tep JSON restore Firebase hop le', () {
@@ -387,6 +388,7 @@ void main() {
         hocVanUngVien: 'HUIT',
         tenCv: 'CV Flutter',
         tenTepCv: 'cv_nguyen_van_an.pdf',
+        ghiChuNhaTuyenDung: 'Lời nhắn gửi ứng viên',
         ngayNop: DateTime.now(),
       );
 
@@ -405,12 +407,22 @@ void main() {
       );
       expect(find.textContaining('cv_nguyen_van_an.pdf'), findsOneWidget);
       await tester.scrollUntilVisible(
+        find.text('Lời nhắn gửi ứng viên'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Ghi chú nội bộ'), findsOneWidget);
+      expect(
+        find.widgetWithText(TextField, 'Lời nhắn gửi ứng viên'),
+        findsNothing,
+      );
+      await tester.scrollUntilVisible(
         find.text('Mời phỏng vấn'),
         200,
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.text('Mời phỏng vấn'), findsOneWidget);
-      expect(find.text('Trúng tuyển'), findsOneWidget);
+      expect(find.text('Mời nhận việc'), findsOneWidget);
       expect(find.text('Từ chối'), findsOneWidget);
 
       await tester.pumpWidget(
@@ -713,6 +725,68 @@ void main() {
       );
       expect(ketQuaPop!.tinhThanhGoiY, 'TP. Hồ Chí Minh');
       expect(ketQuaPop!.toaDo.latitude, closeTo(10.8062, 0.0001));
+    });
+
+    testWidgets('Ban do khoa nut xac nhan den khi co dia chi cua diem vua cham', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: GiaoDienChung.taoGiaoDienSang(),
+          home: const ManHinhChonViTriBanDo(
+            viDoBanDau: 10.8062,
+            kinhDoBanDau: 106.6286,
+            diaChiBanDau: 'Địa chỉ cũ, TP. Hồ Chí Minh',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      Finder nutThanhTren = find.widgetWithText(TextButton, 'Xác nhận');
+      expect(tester.widget<TextButton>(nutThanhTren).onPressed, isNotNull);
+
+      await tester.tapAt(
+        tester.getTopLeft(find.byType(FlutterMap)) + const Offset(60, 60),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.widget<TextButton>(nutThanhTren).onPressed, isNull);
+      expect(find.text('Đang lấy địa chỉ từ OpenStreetMap...'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextButton>(nutThanhTren).onPressed, isNotNull);
+      expect(find.text('Địa chỉ cũ, TP. Hồ Chí Minh'), findsNothing);
+    });
+
+    testWidgets('Luong le giu nguyen khi mo bieu mau sua tin', (tester) async {
+      expect(DinhDang.dinhDangSoGon(12.5), '12.5');
+      expect(DinhDang.dinhDangSoGon(12), '12');
+      expect(KiemTraDuLieu.phanTichSoHopLe(DinhDang.dinhDangSoGon(12.25)), 12.25);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: GiaoDienChung.taoGiaoDienSang(),
+          home: ManHinhBieuMauViecLam(
+            viecCanSua: ViecLam(
+              maViecLam: 'viec_luong_le',
+              maNhaTuyenDung: 'ntd_test',
+              tieuDe: 'Lập trình viên',
+              tenCongTy: 'Công ty ABC',
+              diaDiem: 'TP. Hồ Chí Minh',
+              nganhNghe: 'Công nghệ thông tin',
+              capBac: 'Nhân viên',
+              hinhThucLamViec: 'Toàn thời gian',
+              luongToiThieu: 12.5,
+              luongToiDa: 18,
+              moTa: 'Mô tả',
+              yeuCau: 'Yêu cầu',
+              hanNop: DateTime.now().add(const Duration(days: 10)),
+              ngayTao: DateTime.now(),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('12.5', skipOffstage: false), findsOneWidget);
+      expect(find.text('18', skipOffstage: false), findsOneWidget);
     });
 
     test(
@@ -1335,7 +1409,6 @@ void main() {
           tester.view.resetDevicePixelRatio();
         });
 
-        // 1. ManHinhTimKiem & _BoLocNangCaoSheet
         await tester.pumpWidget(
           MaterialApp(
             theme: GiaoDienChung.taoGiaoDienSang(),
@@ -1396,7 +1469,6 @@ void main() {
         );
         expect(editableTimKiem.textEditingValue.text, 'Flutter');
 
-        // 2. ManHinhKhamPha
         await tester.pumpWidget(
           MaterialApp(
             theme: GiaoDienChung.taoGiaoDienSang(),
@@ -1420,7 +1492,6 @@ void main() {
         expect(find.byType(DanhSachXuongViecLam), findsNothing);
         expect(find.byType(CircularProgressIndicator), findsNothing);
 
-        // 3. ManHinhDonUngTuyen
         await tester.pumpWidget(
           MaterialApp(
             theme: GiaoDienChung.taoGiaoDienSang(),
@@ -1442,7 +1513,6 @@ void main() {
         expect(find.byType(DanhSachXuongViecLam), findsNothing);
         expect(find.byType(CircularProgressIndicator), findsNothing);
 
-        // 4. ManHinhQuanLyTin
         await tester.pumpWidget(
           MaterialApp(
             theme: GiaoDienChung.taoGiaoDienSang(),
@@ -1475,7 +1545,6 @@ void main() {
         expect(editableTin.textEditingValue.text, 'Backend');
         expect(editableTin.widget.focusNode.hasFocus, isTrue);
 
-        // 5. ManHinhQuanLyUngVien
         await tester.pumpWidget(
           MaterialApp(
             theme: GiaoDienChung.taoGiaoDienSang(),
@@ -1530,7 +1599,6 @@ void main() {
     test(
       'DichVuAiCv (Gemma 4 31B), Xuat PDF du phong, DOCX va Firestore Rules an toan',
       () async {
-        // 1. Kiem tra Firestore Rules
         String rules = File('firestore.rules').readAsStringSync();
         expect(
           rules.contains(
@@ -1545,8 +1613,8 @@ void main() {
           isTrue,
         );
         expect(rules.contains('resource == null'), isTrue);
+        expect(rules.contains('match /ghi_chu_noi_bo/{maDon}'), isTrue);
 
-        // 2. Kiem tra tao PDF co ban du phong
         Uint8List pdfBytes = DichVuTepVaAnh.instance.taoPdfCoBanDuPhong(
           nguoiDung: NguoiDung(
             maNguoiDung: 'uv_pdf',
@@ -1570,7 +1638,6 @@ void main() {
         expect(pdfStr.startsWith('%PDF-1.4'), isTrue);
         expect(pdfStr.trim().endsWith('%%EOF'), isTrue);
 
-        // 3. Kiem tra giai nen DOCX ZIP
         Uint8List taoDocxGia(String xmlNoiDung) {
           List<int> nameBytes = utf8.encode('word/document.xml');
           List<int> dataBytes = utf8.encode(xmlNoiDung);
@@ -1607,7 +1674,6 @@ void main() {
           'DONNA STROUPE - Sales Representative',
         );
 
-        // 4. Kiem tra Gemma 4 31B AI Doc & Dich da ngon ngu -> Tieng Viet
         DichVuAiCv.xoaBoNhoTam();
         int soLanGoiApi = 0;
         String urlDaGoi = '';
@@ -1689,7 +1755,6 @@ void main() {
         expect(hoSoDien.kyNang, contains('Tiếng Pháp'));
         expect(hoSoDien.hocVan, contains('Đại học Wardiere'));
 
-        // Kiem tra tinh thanh khac -> 'Làm từ xa' va chuan hoa SDT quoc te
         const KetQuaDocCvAi cvNuocNgoai = KetQuaDocCvAi(
           thanhCong: true,
           hoTen: 'DONNA STROUPE',
@@ -1722,7 +1787,6 @@ void main() {
           'TP. Hồ Chí Minh',
         );
 
-        // Goi lan 2 su dung cache, khong goi HTTP nua
         KetQuaDocCvAi kqCache = await DichVuAiCv.instance.phanTichVaDichCv(
           tenTep: 'donna_stroupe_cv.docx',
           duLieuBytes: docxBytes,
@@ -1731,7 +1795,6 @@ void main() {
         expect(soLanGoiApi, 1);
         expect(kqCache.hoTen, 'DONNA STROUPE');
 
-        // 5. Kiem tra tu dong chuyen model du phong khi gemma-4-31b-it bi 503 / 500
         DichVuAiCv.xoaBoNhoTam();
         List<String> cacModelDaGoi = [];
         MockClient mockFailoverClient = MockClient((request) async {
@@ -1777,7 +1840,6 @@ void main() {
         expect(kqFailover.moHinhDaDung, 'gemini-flash-lite-latest');
         expect(cacModelDaGoi.length, 3);
 
-        // 6. PDF khong co anh/chu khong gui application/pdf len gemma-* ma dinh tuyen sang gemini-*
         DichVuAiCv.xoaBoNhoTam();
         List<String> pathPdf = [];
         MockClient mockPdfRouteClient = MockClient((request) async {
@@ -1813,7 +1875,6 @@ void main() {
     testWidgets(
       'DanhSachChonRutGon, DanhSachNhanRutGon, 6 Mau CV PDF, KhungHienThiCv va Dialog an toan',
       (tester) async {
-        // 1. Kiem tra DanhSachChonRutGon thu gon danh sach dai
         List<String> daChon = ['Lập trình viên Flutter'];
         await tester.pumpWidget(
           MaterialApp(
@@ -1833,7 +1894,6 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        // Muc cuoi danh sach ('Tiếng Anh') bi an khi dang thu gon
         expect(find.text('Tiếng Anh'), findsNothing);
         expect(find.textContaining('Xem đầy đủ danh sách'), findsOneWidget);
 
@@ -1852,7 +1912,6 @@ void main() {
         await tester.tap(find.text('Thu gọn danh sách'));
         await tester.pumpAndSettle();
 
-        // 2. Kiem tra DanhSachNhanRutGon
         await tester.pumpWidget(
           MaterialApp(
             theme: GiaoDienChung.taoGiaoDienSang(),
@@ -1872,7 +1931,6 @@ void main() {
         expect(find.text('G'), findsOneWidget);
         expect(find.text('Thu gọn'), findsOneWidget);
 
-        // 3. Kiem tra ManHinhTaoXemCv voi 6 mau CV + nut xuat PDF
         DieuKhienXacThuc.instance.nguoiDungHienTai = NguoiDung(
           maNguoiDung: 'uv_cv',
           email: 'khoa@test.com',
@@ -1908,7 +1966,6 @@ void main() {
         expect(find.text('Xuất PDF & Lưu vào Kho CV'), findsOneWidget);
         expect(find.text('Tải PDF về máy'), findsOneWidget);
 
-        // 4. Kiem tra KhungHienThiCv hien thi du CV Ho so ca nhan + TXT + AI nut
         await tester.pumpWidget(
           MaterialApp(
             theme: GiaoDienChung.taoGiaoDienSang(),
@@ -1963,7 +2020,6 @@ void main() {
         expect(find.byType(CircularProgressIndicator), findsNothing);
         expect(find.text('NOI DUNG CV TXT CHUAN UTF8'), findsOneWidget);
 
-        // 5. Kiem tra nut 'Viết theo hồ sơ CV có sẵn' va an toan Hero tren KhungChinhUngVien
         await tester.pumpWidget(
           MaterialApp(
             theme: GiaoDienChung.taoGiaoDienSang(),

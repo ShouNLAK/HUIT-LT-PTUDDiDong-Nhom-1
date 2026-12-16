@@ -82,7 +82,7 @@ class _ManHinhDonUngTuyenState extends State<ManHinhDonUngTuyen> {
                       ),
                       const SizedBox(width: 8),
                       _theThongKeNho(
-                        'Trúng tuyển',
+                        'Mời nhận việc',
                         trungTuyen,
                         GiaoDienChung.mauThanhCongTheoTheme(context),
                       ),
@@ -328,6 +328,7 @@ class ManHinhChiTietDon extends StatefulWidget {
 class _ManHinhChiTietDonState extends State<ManHinhChiTietDon> {
   bool _dangRut = false;
   bool _dangGuiPhanHoi = false;
+  bool _dangTraLoi = false;
   late DonUngTuyen _donHienTai;
 
   @override
@@ -377,6 +378,130 @@ class _ManHinhChiTietDonState extends State<ManHinhChiTietDon> {
       context,
       'Đã rút đơn ứng tuyển.',
       laThanhCong: true,
+    );
+  }
+
+  Future<void> _nhanViec(DonUngTuyen don) async {
+    bool? xacNhan = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Xác nhận nhận việc'),
+        content: Text(
+          'Bạn nhận việc ở vị trí ${don.tieuDeViecLam} tại ${don.tenCongTy}? Sau khi nhận sẽ không đổi lại được.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Để sau'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Đồng ý nhận việc'),
+          ),
+        ],
+      ),
+    );
+    if (xacNhan == true) {
+      await _guiTraLoi(
+        don,
+        TrangThaiDon.daNhanViec,
+        () => DieuKhienUngTuyen.instance.nhanViec(don),
+        'Bạn đã nhận việc. Nhà tuyển dụng đã được thông báo.',
+      );
+    }
+  }
+
+  Future<void> _tuChoiNhanViec(DonUngTuyen don) async {
+    String? lyDo = await showDialog<String>(
+      context: context,
+      builder: (_) => const _HopThoaiTuChoiNhanViec(),
+    );
+    if (lyDo != null) {
+      await _guiTraLoi(
+        don,
+        TrangThaiDon.tuChoiNhanViec,
+        () => DieuKhienUngTuyen.instance.tuChoiNhanViec(don, lyDo: lyDo),
+        'Đã gửi lời từ chối cho nhà tuyển dụng.',
+      );
+    }
+  }
+
+  Future<void> _guiTraLoi(
+    DonUngTuyen don,
+    TrangThaiDon trangThaiMoi,
+    Future<String?> Function() gui,
+    String thongBaoXong,
+  ) async {
+    if (!mounted || _dangTraLoi) return;
+    setState(() => _dangTraLoi = true);
+    String? loi = await gui();
+    if (!mounted) return;
+    setState(() {
+      _dangTraLoi = false;
+      if (loi == null) {
+        _donHienTai = don.copyWith(trangThai: trangThaiMoi);
+      }
+    });
+    ThongBaoSnackbar.hienThi(
+      context,
+      loi ?? thongBaoXong,
+      laLoi: loi != null,
+      laThanhCong: loi == null,
+    );
+  }
+
+  Widget _khungLoiMoiNhanViec(BuildContext context, DonUngTuyen don) {
+    return Card(
+      color: GiaoDienChung.mauThanhCongNenTheoTheme(context),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Lời mời nhận việc',
+              style: TextStyle(
+                fontSize: 15.5,
+                fontWeight: FontWeight.w700,
+                color: GiaoDienChung.mauThanhCongTheoTheme(context),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '${don.tenCongTy} mời bạn nhận việc ở vị trí ${don.tieuDeViecLam}.',
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Suất được tính cho người nhận trước, khi đủ người bạn sẽ không nhận được nữa.',
+              style: TextStyle(
+                fontSize: 12.5,
+                color: GiaoDienChung.mauChuPhuTheoTheme(context),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: _dangTraLoi ? null : () => _tuChoiNhanViec(don),
+                    child: const Text('Từ chối'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: GiaoDienChung.mauThanhCong,
+                    ),
+                    onPressed: _dangTraLoi ? null : () => _nhanViec(don),
+                    child: const Text('Nhận việc'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -521,8 +646,12 @@ class _ManHinhChiTietDonState extends State<ManHinhChiTietDon> {
               const SizedBox(height: 14),
               HieuUngXuatHien(
                 chiSo: 1,
-                child: _khungTienDo(context, don.trangThai),
+                child: _khungTienDo(context, don),
               ),
+              if (don.trangThai == TrangThaiDon.trungTuyen) ...[
+                const SizedBox(height: 14),
+                _khungLoiMoiNhanViec(context, don),
+              ],
               if (don.ngayPhongVan != null) ...[
                 const SizedBox(height: 14),
                 HieuUngXuatHien(
@@ -798,12 +927,18 @@ class _ManHinhChiTietDonState extends State<ManHinhChiTietDon> {
     );
   }
 
-  Widget _khungTienDo(BuildContext context, TrangThaiDon trangThai) {
+  Widget _khungTienDo(BuildContext context, DonUngTuyen don) {
+    TrangThaiDon trangThai = don.trangThai;
+    bool coPhongVan =
+        trangThai == TrangThaiDon.phongVan || don.ngayPhongVan != null;
     int buoc = 1;
-    if (trangThai == TrangThaiDon.phongVan) buoc = 2;
     if (trangThai == TrangThaiDon.trungTuyen ||
         trangThai == TrangThaiDon.tuChoi) {
       buoc = 3;
+    }
+    bool tuChoiViec = trangThai == TrangThaiDon.tuChoiNhanViec;
+    if (trangThai == TrangThaiDon.daNhanViec || tuChoiViec) {
+      buoc = 4;
     }
     return Card(
       child: Padding(
@@ -833,11 +968,11 @@ class _ManHinhChiTietDonState extends State<ManHinhChiTietDon> {
                     GiaoDienChung.mauThongTin,
                     GiaoDienChung.mauThongTinTheoTheme(context),
                   ),
-                  _duongNoi(context, buoc >= 2),
+                  _duongNoi(context, coPhongVan),
                   _oBuocTienDo(
                     context,
                     'Phỏng vấn',
-                    buoc >= 2,
+                    coPhongVan,
                     GiaoDienChung.mauCanhBao,
                     GiaoDienChung.mauCanhBaoTheoTheme(context),
                   ),
@@ -850,6 +985,18 @@ class _ManHinhChiTietDonState extends State<ManHinhChiTietDon> {
                         ? GiaoDienChung.mauLoi
                         : GiaoDienChung.mauThanhCong,
                     trangThai == TrangThaiDon.tuChoi
+                        ? GiaoDienChung.mauLoiTheoTheme(context)
+                        : GiaoDienChung.mauThanhCongTheoTheme(context),
+                  ),
+                  _duongNoi(context, buoc >= 4),
+                  _oBuocTienDo(
+                    context,
+                    tuChoiViec ? 'Không nhận' : 'Nhận việc',
+                    buoc >= 4,
+                    tuChoiViec
+                        ? GiaoDienChung.mauLoi
+                        : GiaoDienChung.mauThanhCong,
+                    tuChoiViec
                         ? GiaoDienChung.mauLoiTheoTheme(context)
                         : GiaoDienChung.mauThanhCongTheoTheme(context),
                   ),
@@ -907,6 +1054,64 @@ class _ManHinhChiTietDonState extends State<ManHinhChiTietDon> {
             ? GiaoDienChung.mauChinhTheoTheme(context)
             : GiaoDienChung.mauVienTheoTheme(context),
       ),
+    );
+  }
+}
+
+class _HopThoaiTuChoiNhanViec extends StatefulWidget {
+  const _HopThoaiTuChoiNhanViec();
+
+  @override
+  State<_HopThoaiTuChoiNhanViec> createState() =>
+      _HopThoaiTuChoiNhanViecState();
+}
+
+class _HopThoaiTuChoiNhanViecState extends State<_HopThoaiTuChoiNhanViec> {
+  final TextEditingController _lyDo = TextEditingController();
+
+  @override
+  void dispose() {
+    _lyDo.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Từ chối lời mời nhận việc'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Sau khi từ chối sẽ không đổi lại được. Nhà tuyển dụng đọc được lý do bạn ghi.',
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _lyDo,
+              maxLines: 3,
+              maxLength: 500,
+              decoration: const InputDecoration(
+                labelText: 'Lý do (không bắt buộc)',
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Để sau'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: GiaoDienChung.mauLoi,
+          ),
+          onPressed: () => Navigator.pop(context, _lyDo.text.trim()),
+          child: const Text('Từ chối lời mời'),
+        ),
+      ],
     );
   }
 }
@@ -1071,4 +1276,3 @@ class _KetQuaDoiLichPhongVan {
     required this.ghiChu,
   });
 }
-

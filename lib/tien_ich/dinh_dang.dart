@@ -35,6 +35,12 @@ class DinhDang {
     return trieu.toStringAsFixed(1);
   }
 
+  static String dinhDangSoGon(double giaTri) {
+    return giaTri == giaTri.roundToDouble()
+        ? giaTri.toStringAsFixed(0)
+        : giaTri.toString();
+  }
+
   static String dinhDangSoTienVnd(double giaTri) {
     return '${_dinhDangTien.format(giaTri)} đ';
   }

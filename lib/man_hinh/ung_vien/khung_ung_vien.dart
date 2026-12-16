@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../dieu_khien/dieu_khien_thong_bao.dart';
+import '../../dieu_khien/dieu_khien_ung_tuyen.dart';
 import '../../dieu_khien/dieu_khien_viec_lam.dart';
 import '../../dieu_khien/dieu_khien_xac_thuc.dart';
 import '../../mo_hinh/viec_lam.dart';
@@ -38,6 +39,9 @@ class _KhungChinhUngVienState extends State<KhungChinhUngVien> {
   @override
   void initState() {
     super.initState();
+    DieuKhienUngTuyen.instance.capQuyenXemCvDonCu(
+      DieuKhienXacThuc.instance.nguoiDungHienTai?.maNguoiDung ?? '',
+    );
     _cacManHinh = [
       ManHinhKhamPha(
         khiMoTimKiem: () => _chuyenTab(1),
@@ -184,4 +188,3 @@ class _KhungChinhUngVienState extends State<KhungChinhUngVien> {
     );
   }
 }
-

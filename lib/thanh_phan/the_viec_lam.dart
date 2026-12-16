@@ -216,9 +216,15 @@ class _TheViecLamState extends State<TheViecLam> {
                     ),
                     _theNhoThongTin(context, viecLam.hinhThucLamViec),
                     _theNhoThongTin(context, viecLam.capBac),
-                    if (viecLam.trangThai == TrangThaiViecLam.daDong || hetHan)
+                    if (viecLam.dangNhanHoSo && viecLam.chuoiSoCho.isNotEmpty)
+                      _theNhoThongTin(
+                        context,
+                        viecLam.chuoiSoCho,
+                        bieuTuong: Icons.group_outlined,
+                      ),
+                    if (!viecLam.dangNhanHoSo)
                       NhanTrangThai(
-                        nhan: 'Ngừng nhận hồ sơ',
+                        nhan: viecLam.nhanTinhTrang,
                         mauChu: GiaoDienChung.mauLoiTheoTheme(context),
                         mauNen: GiaoDienChung.mauLoiNenTheoTheme(context),
                       ),

@@ -4,7 +4,9 @@ import '../tien_ich/hang_so.dart';
 enum TrangThaiDon {
   daNop('da_nop', 'Đã nộp'),
   phongVan('phong_van', 'Mời phỏng vấn'),
-  trungTuyen('trung_tuyen', 'Trúng tuyển'),
+  trungTuyen('trung_tuyen', 'Mời nhận việc'),
+  daNhanViec('da_nhan_viec', 'Đã nhận việc'),
+  tuChoiNhanViec('tu_choi_nhan_viec', 'Từ chối nhận việc'),
   tuChoi('tu_choi', 'Từ chối'),
   daRut('da_rut', 'Đã rút đơn');
 
@@ -21,7 +23,9 @@ enum TrangThaiDon {
     return TrangThaiDon.daNop;
   }
 
-  /// Ma trận chuyển trạng thái hợp lệ cho nhà tuyển dụng
+  bool get dangXuLy =>
+      this == TrangThaiDon.daNop || this == TrangThaiDon.phongVan;
+
   bool coTheChuyenSang(TrangThaiDon trangThaiMoi) {
     if (this == trangThaiMoi) return true;
     switch (this) {
@@ -35,6 +39,10 @@ enum TrangThaiDon {
             trangThaiMoi == TrangThaiDon.tuChoi ||
             trangThaiMoi == TrangThaiDon.daRut;
       case TrangThaiDon.trungTuyen:
+        return trangThaiMoi == TrangThaiDon.daNhanViec ||
+            trangThaiMoi == TrangThaiDon.tuChoiNhanViec;
+      case TrangThaiDon.daNhanViec:
+      case TrangThaiDon.tuChoiNhanViec:
       case TrangThaiDon.tuChoi:
       case TrangThaiDon.daRut:
         return false;
@@ -58,6 +66,25 @@ enum PhanHoiPhongVan {
       }
     }
     return PhanHoiPhongVan.chuaPhanHoi;
+  }
+}
+
+enum KetQuaPhongVan {
+  chuaGhi('chua_ghi', 'Chưa ghi kết quả'),
+  daPhongVan('da_phong_van', 'Đã phỏng vấn'),
+  vangMat('vang_mat', 'Vắng mặt');
+
+  final String ma;
+  final String tenHienThi;
+  const KetQuaPhongVan(this.ma, this.tenHienThi);
+
+  static KetQuaPhongVan tuMa(String? ma) {
+    for (KetQuaPhongVan item in KetQuaPhongVan.values) {
+      if (item.ma == ma) {
+        return item;
+      }
+    }
+    return KetQuaPhongVan.chuaGhi;
   }
 }
 
@@ -170,6 +197,7 @@ class DonUngTuyen {
   final PhanHoiPhongVan phanHoiPhongVan;
   final String ghiChuPhanHoiPhongVan;
   final DateTime? deXuatNgayPhongVan;
+  final KetQuaPhongVan ketQuaPhongVan;
   final double diemChuyenMon;
   final double diemKinhNghiem;
   final double diemThaiDo;
@@ -210,6 +238,7 @@ class DonUngTuyen {
     this.phanHoiPhongVan = PhanHoiPhongVan.chuaPhanHoi,
     this.ghiChuPhanHoiPhongVan = '',
     this.deXuatNgayPhongVan,
+    this.ketQuaPhongVan = KetQuaPhongVan.chuaGhi,
     this.diemChuyenMon = 0,
     this.diemKinhNghiem = 0,
     this.diemThaiDo = 0,
@@ -221,10 +250,10 @@ class DonUngTuyen {
   bool get laDonDangHoatDong =>
       trangThai == TrangThaiDon.daNop ||
       trangThai == TrangThaiDon.phongVan ||
-      trangThai == TrangThaiDon.trungTuyen;
+      trangThai == TrangThaiDon.trungTuyen ||
+      trangThai == TrangThaiDon.daNhanViec;
 
-  bool get coTheRutDon =>
-      trangThai == TrangThaiDon.daNop || trangThai == TrangThaiDon.phongVan;
+  bool get coTheRutDon => trangThai.dangXuLy;
 
   List<MocLichSuTrangThai> get lichSuHienThi {
     if (lichSuTrangThai.isNotEmpty) {
@@ -280,6 +309,7 @@ class DonUngTuyen {
     PhanHoiPhongVan? phanHoiPhongVan,
     String? ghiChuPhanHoiPhongVan,
     DateTime? deXuatNgayPhongVan,
+    KetQuaPhongVan? ketQuaPhongVan,
     double? diemChuyenMon,
     double? diemKinhNghiem,
     double? diemThaiDo,
@@ -321,6 +351,7 @@ class DonUngTuyen {
       ghiChuPhanHoiPhongVan:
           ghiChuPhanHoiPhongVan ?? this.ghiChuPhanHoiPhongVan,
       deXuatNgayPhongVan: deXuatNgayPhongVan ?? this.deXuatNgayPhongVan,
+      ketQuaPhongVan: ketQuaPhongVan ?? this.ketQuaPhongVan,
       diemChuyenMon: diemChuyenMon ?? this.diemChuyenMon,
       diemKinhNghiem: diemKinhNghiem ?? this.diemKinhNghiem,
       diemThaiDo: diemThaiDo ?? this.diemThaiDo,
@@ -364,6 +395,7 @@ class DonUngTuyen {
       'phanHoiPhongVan': phanHoiPhongVan.ma,
       'ghiChuPhanHoiPhongVan': ghiChuPhanHoiPhongVan,
       'deXuatNgayPhongVan': deXuatNgayPhongVan?.toIso8601String(),
+      'ketQuaPhongVan': ketQuaPhongVan.ma,
       'diemChuyenMon': diemChuyenMon,
       'diemKinhNghiem': diemKinhNghiem,
       'diemThaiDo': diemThaiDo,
@@ -417,6 +449,7 @@ class DonUngTuyen {
       ),
       ghiChuPhanHoiPhongVan: (duLieu['ghiChuPhanHoiPhongVan'] ?? '').toString(),
       deXuatNgayPhongVan: DinhDang.docNgayTuyChon(duLieu['deXuatNgayPhongVan']),
+      ketQuaPhongVan: KetQuaPhongVan.tuMa(duLieu['ketQuaPhongVan']?.toString()),
       diemChuyenMon: _docSoThuc(duLieu['diemChuyenMon']),
       diemKinhNghiem: _docSoThuc(duLieu['diemKinhNghiem']),
       diemThaiDo: _docSoThuc(duLieu['diemThaiDo']),
@@ -465,4 +498,3 @@ class DonUngTuyen {
     return [];
   }
 }
-

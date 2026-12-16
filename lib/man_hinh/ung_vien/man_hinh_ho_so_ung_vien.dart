@@ -57,7 +57,7 @@ class _ManHinhHoSoUngVienState extends State<ManHinhHoSoUngVien> {
     _mucTieu = TextEditingController(text: hoSo?.mucTieuNgheNghiep ?? '');
     _luongKyVong = TextEditingController(
       text: (hoSo != null && hoSo.luongKyVong > 0)
-          ? hoSo.luongKyVong.toStringAsFixed(0)
+          ? DinhDang.dinhDangSoGon(hoSo.luongKyVong)
           : '',
     );
     _viTriMongMuon = ValueNotifier(List<String>.from(hoSo?.viTriMongMuon ?? []));
@@ -423,7 +423,7 @@ class _ManHinhHoSoUngVienState extends State<ManHinhHoSoUngVien> {
         List<CvUngVien> hienCo = await DieuKhienXacThuc.instance.layDanhSachCv(
           nguoiDung.maNguoiDung,
         );
-        await DieuKhienXacThuc.instance.luuCvMoi(
+        String? loiLuuKho = await DieuKhienXacThuc.instance.luuCvMoi(
           CvUngVien(
             maCv: 'cv_${DateTime.now().millisecondsSinceEpoch}',
             maUngVien: nguoiDung.maNguoiDung,
@@ -436,6 +436,12 @@ class _ManHinhHoSoUngVienState extends State<ManHinhHoSoUngVien> {
             ngayTaiLen: DateTime.now(),
           ),
         );
+        if (!mounted) return;
+        if (loiLuuKho != null) {
+          ThongBaoSnackbar.hienThi(context, loiLuuKho, laLoi: true);
+        } else if (tepChon.canhBaoCloud.isNotEmpty) {
+          ThongBaoSnackbar.hienThi(context, tepChon.canhBaoCloud);
+        }
       }
 
       List<int>? bytesCloud;
@@ -978,4 +984,3 @@ class _ManHinhHoSoUngVienState extends State<ManHinhHoSoUngVien> {
     );
   }
 }
-

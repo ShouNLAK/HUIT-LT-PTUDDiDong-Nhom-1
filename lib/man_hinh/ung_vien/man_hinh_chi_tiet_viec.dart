@@ -190,12 +190,12 @@ class _ManHinhChiTietViecLamState extends State<ManHinhChiTietViecLam> {
                               runSpacing: 4,
                               children: [
                                 NhanTrangThai(
-                                  nhan: viec.daHetHan
-                                      ? 'Đã hết hạn'
+                                  nhan: !viec.dangNhanHoSo
+                                      ? viec.nhanTinhTrang
                                       : (ngayConLai <= 5
                                             ? 'Còn ${ngayConLai < 0 ? 0 : ngayConLai} ngày'
                                             : 'Còn $ngayConLai ngày nộp'),
-                                  mauChu: viec.daHetHan
+                                  mauChu: !viec.dangNhanHoSo
                                       ? GiaoDienChung.mauLoiTheoTheme(context)
                                       : (ngayConLai <= 5
                                             ? GiaoDienChung.mauCanhBaoTheoTheme(
@@ -205,7 +205,7 @@ class _ManHinhChiTietViecLamState extends State<ManHinhChiTietViecLam> {
                                                   .mauThanhCongTheoTheme(
                                                 context,
                                               )),
-                                  mauNen: viec.daHetHan
+                                  mauNen: !viec.dangNhanHoSo
                                       ? GiaoDienChung.mauLoiNenTheoTheme(
                                           context,
                                         )
@@ -238,7 +238,7 @@ class _ManHinhChiTietViecLamState extends State<ManHinhChiTietViecLam> {
                         builder: (context, _, _) {
                           HoSoUngVien? hoSo =
                               DieuKhienXacThuc.instance.hoSoUngVienHienTai;
-                          if (hoSo == null) {
+                          if (hoSo == null || !viec.dangNhanHoSo) {
                             return const SizedBox.shrink();
                           }
                           KetQuaPhanTichPhuHop phanTich = DieuKhienViecLam
@@ -301,6 +301,8 @@ class _ManHinhChiTietViecLamState extends State<ManHinhChiTietViecLam> {
                     'Hạn nộp hồ sơ',
                     DinhDang.dinhDangNgay(viec.hanNop),
                   ),
+                  if (viec.soLuongTuyen > 0)
+                    _dongThongTin('Số lượng tuyển', viec.chuoiSoCho),
                   _dongThongTin(
                     'Lượt ứng tuyển',
                     '${viec.soLuongUngVien} ứng viên',
@@ -313,7 +315,7 @@ class _ManHinhChiTietViecLamState extends State<ManHinhChiTietViecLam> {
             valueListenable: DieuKhienXacThuc.boDemCapNhatHoSo,
             builder: (context, _, _) {
               HoSoUngVien? hoSo = DieuKhienXacThuc.instance.hoSoUngVienHienTai;
-              if (hoSo == null) {
+              if (hoSo == null || !viec.dangNhanHoSo) {
                 return const SizedBox.shrink();
               }
               KetQuaPhanTichPhuHop phanTich = DieuKhienViecLam.instance
@@ -635,9 +637,9 @@ class _ManHinhChiTietViecLamState extends State<ManHinhChiTietViecLam> {
       );
     }
     if (!viec.dangNhanHoSo) {
-      return const FilledButton(
+      return FilledButton(
         onPressed: null,
-        child: Text('Tin đã đóng hoặc hết hạn'),
+        child: Text(viec.nhanTinhTrang),
       );
     }
     return NutChinhXuLy(
@@ -1048,4 +1050,3 @@ class _ManHinhXemCongTyState extends State<ManHinhXemCongTy> {
     );
   }
 }
-

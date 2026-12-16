@@ -5,6 +5,7 @@ import '../dich_vu/dich_vu_sql_noi_bo.dart';
 import '../mo_hinh/bo_loc_viec_lam.dart';
 import '../mo_hinh/ho_so_ung_vien.dart';
 import '../mo_hinh/viec_lam.dart';
+import '../nghiep_vu/quy_tac_tuyen_dung.dart';
 import '../tien_ich/dinh_dang.dart';
 import '../tien_ich/luong_du_lieu.dart';
 import 'dieu_khien_xac_thuc.dart';
@@ -164,6 +165,10 @@ class DieuKhienViecLam {
         viec.phucLoi.trim().length > 3000) {
       return 'Thông tin tin tuyển dụng chưa hợp lệ hoặc vượt quá giới hạn ký tự.';
     }
+    if (viec.soLuongTuyen < 1 ||
+        viec.soLuongTuyen > QuyTacTuyenDung.soLuongTuyenToiDa) {
+      return 'Số lượng cần tuyển phải từ 1 đến ${QuyTacTuyenDung.soLuongTuyenToiDa}.';
+    }
     if (viec.kyNangYeuCau.length > 30) {
       return 'Chọn tối đa 30 kỹ năng yêu cầu cho mỗi tin.';
     }
@@ -191,21 +196,34 @@ class DieuKhienViecLam {
         if ((tonTai.data()!['maNhaTuyenDung'] ?? '').toString() != uid) {
           return 'Bạn không phải chủ sở hữu tin tuyển dụng này.';
         }
-        // Không ghi đè maNhaTuyenDung, ngayTao và soLuongUngVien đang đồng bộ transaction
+        String? loiSoLuong = QuyTacTuyenDung.kiemTraSoLuongTuyen(
+          '${viec.soLuongTuyen}',
+          daTuyen: ViecLam.fromMap(tonTai.data()!).soLuongDaTuyen,
+        );
+        if (loiSoLuong != null) {
+          return loiSoLuong;
+        }
         Map<String, dynamic> capNhat = viec.toMap()
           ..remove('maViecLam')
           ..remove('maNhaTuyenDung')
           ..remove('ngayTao')
-          ..remove('soLuongUngVien');
+          ..remove('soLuongUngVien')
+          ..remove('soLuongDaTuyen');
         await ref.update(capNhat);
       } else {
-        await ref.set(viec.copyWith(soLuongUngVien: 0).toMap());
+        await ref.set(
+          viec.copyWith(soLuongUngVien: 0, soLuongDaTuyen: 0).toMap(),
+        );
       }
       return null;
     } catch (loi) {
       return 'Không thể lưu tin tuyển dụng: $loi';
     }
   }
+
+  String? _loiMoLaiTinDaDu(ViecLam viec) => viec.daTuyenDu
+      ? 'Tin đã tuyển đủ ${viec.soLuongTuyen} người. Hãy tăng số lượng cần tuyển để nhận thêm hồ sơ.'
+      : null;
 
   Future<String?> doiTrangThaiViecLam(
     String maViecLam,
@@ -227,6 +245,12 @@ class DieuKhienViecLam {
       }
       if ((snap.data()!['maNhaTuyenDung'] ?? '').toString() != uid) {
         return 'Bạn không có quyền đổi trạng thái tin này.';
+      }
+      if (trangThaiMoi == TrangThaiViecLam.dangMo) {
+        String? loi = _loiMoLaiTinDaDu(ViecLam.fromMap(snap.data()!));
+        if (loi != null) {
+          return loi;
+        }
       }
       await ref.update({'trangThai': trangThaiMoi.ma});
       return null;
@@ -254,6 +278,10 @@ class DieuKhienViecLam {
         return 'Bạn không có quyền gia hạn tin này.';
       }
       ViecLam viec = ViecLam.fromMap(snap.data()!);
+      String? loiDaDu = _loiMoLaiTinDaDu(viec);
+      if (loiDaDu != null) {
+        return loiDaDu;
+      }
       DateTime bayGio = DateTime.now();
       DateTime mocGoc = viec.hanNop.isAfter(bayGio) ? viec.hanNop : bayGio;
       DateTime hanMoi = mocGoc.add(Duration(days: soNgay));
@@ -289,17 +317,21 @@ class DieuKhienViecLam {
         return 'Bạn không có quyền xóa tin tuyển dụng này.';
       }
 
-      // Kiểm tra đơn ứng tuyển đang hoạt động (truy vấn đơn trường theo maNhaTuyenDung để không cần Index)
       QuerySnapshot<Map<String, dynamic>> donSnap = await _db
           .collection('don_ung_tuyen')
           .where('maNhaTuyenDung', isEqualTo: uid)
           .get();
-      int soDonDangHoatDong = donSnap.docs.where((d) {
-        Map<String, dynamic> data = d.data();
-        String tt = (data['trangThai'] ?? '').toString();
-        return (data['maViecLam'] ?? '').toString() == maViecLam &&
-            (tt == 'da_nop' || tt == 'phong_van');
-      }).length;
+      List<String> trangThaiCacDon = donSnap.docs
+          .where((d) => (d.data()['maViecLam'] ?? '').toString() == maViecLam)
+          .map((d) => (d.data()['trangThai'] ?? '').toString())
+          .toList();
+      int soDangMoi = trangThaiCacDon.where((tt) => tt == 'trung_tuyen').length;
+      if (soDangMoi > 0) {
+        return 'Còn $soDangMoi ứng viên chờ trả lời lời mời nhận việc nên chưa xóa được tin. Hãy chọn "Đóng tuyển dụng".';
+      }
+      int soDonDangHoatDong = trangThaiCacDon
+          .where((tt) => tt == 'da_nop' || tt == 'phong_van')
+          .length;
       if (soDonDangHoatDong > 0 && !xacNhanXoaNeuCoDon) {
         return 'Tin đang có $soDonDangHoatDong đơn chờ xử lý/phỏng vấn. Bạn nên chọn "Đóng tin" để giữ lịch sử cho ứng viên, hoặc xác nhận xóa nếu thực sự cần.';
       }
@@ -553,4 +585,3 @@ class DieuKhienViecLam {
     return chamDiem.map((e) => e.key).take(8).toList();
   }
 }
-

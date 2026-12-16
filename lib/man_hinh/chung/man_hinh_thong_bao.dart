@@ -27,6 +27,8 @@ class ManHinhThongBao extends StatelessWidget {
         return Icons.info_outline;
       case LoaiThongBao.phanHoiPhongVan:
         return Icons.event_repeat_outlined;
+      case LoaiThongBao.phanHoiNhanViec:
+        return Icons.how_to_reg_outlined;
       case LoaiThongBao.tinNhanDon:
         return Icons.forum_outlined;
       case LoaiThongBao.heThong:
@@ -46,6 +48,8 @@ class ManHinhThongBao extends StatelessWidget {
         return GiaoDienChung.mauLoiTheoTheme(context);
       case LoaiThongBao.phanHoiPhongVan:
         return GiaoDienChung.mauNhanTheoTheme(context);
+      case LoaiThongBao.phanHoiNhanViec:
+        return GiaoDienChung.mauThanhCongTheoTheme(context);
       case LoaiThongBao.tinNhanDon:
         return GiaoDienChung.mauThongTinTheoTheme(context);
       case LoaiThongBao.heThong:
@@ -112,14 +116,14 @@ class ManHinhThongBao extends StatelessWidget {
           if (maNguoiDung.isNotEmpty)
             TextButton(
               onPressed: () async {
-                await DieuKhienThongBao.instance.danhDauTatCaDaDoc(
-                  maNguoiDung,
-                );
+                String? loi = await DieuKhienThongBao.instance
+                    .danhDauTatCaDaDoc(maNguoiDung);
                 if (context.mounted) {
                   ThongBaoSnackbar.hienThi(
                     context,
-                    'Đã đánh dấu tất cả là đã đọc',
-                    laThanhCong: true,
+                    loi ?? 'Đã đánh dấu tất cả là đã đọc',
+                    laLoi: loi != null,
+                    laThanhCong: loi == null,
                   );
                 }
               },
@@ -236,4 +240,3 @@ class ManHinhThongBao extends StatelessWidget {
     );
   }
 }
-

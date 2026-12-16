@@ -31,6 +31,24 @@ class _ManHinhQuanLyTinState extends State<ManHinhQuanLyTin> {
     super.dispose();
   }
 
+  Future<void> _doiTrangThaiTin(ViecLam viec) async {
+    bool dangMo = viec.trangThai == TrangThaiViecLam.dangMo;
+    String? loi = await DieuKhienViecLam.instance.doiTrangThaiViecLam(
+      viec.maViecLam,
+      dangMo ? TrangThaiViecLam.daDong : TrangThaiViecLam.dangMo,
+    );
+    if (!mounted) {
+      return;
+    }
+    ThongBaoSnackbar.hienThi(
+      context,
+      loi ??
+          (dangMo ? 'Đã đóng tin tuyển dụng.' : 'Đã mở lại tin tuyển dụng.'),
+      laLoi: loi != null,
+      laThanhCong: loi == null,
+    );
+  }
+
   Future<void> _xacNhanXoaTin(ViecLam viec) async {
     bool? xacNhan = await showDialog<bool>(
       context: context,
@@ -177,7 +195,7 @@ class _ManHinhQuanLyTinState extends State<ManHinhQuanLyTin> {
                           ),
                           const SizedBox(width: 8),
                           ChoiceChip(
-                            label: const Text('Đã đóng / Hết hạn'),
+                            label: const Text('Ngừng nhận hồ sơ'),
                             selected: boLocHienTai == 'da_dong',
                             onSelected: (_) =>
                                 _boLocTrangThai.value = 'da_dong',
@@ -278,11 +296,7 @@ class _ManHinhQuanLyTinState extends State<ManHinhQuanLyTin> {
                                         ),
                                         const SizedBox(width: 8),
                                         NhanTrangThai(
-                                          nhan: mo
-                                              ? 'Đang mở'
-                                              : (viec.daHetHan
-                                                    ? 'Hết hạn'
-                                                    : 'Đã đóng'),
+                                          nhan: viec.nhanTinhTrang,
                                           mauChu: mo
                                               ? GiaoDienChung
                                                     .mauThanhCongTheoTheme(
@@ -318,13 +332,15 @@ class _ManHinhQuanLyTinState extends State<ManHinhQuanLyTin> {
                                       mainAxisAlignment:
                                           MainAxisAlignment.spaceBetween,
                                       children: [
-                                        Text(
-                                          '${viec.soLuongUngVien} ứng viên • Hạn: ${DinhDang.dinhDangNgay(viec.hanNop)}',
+                                        Expanded(
+                                          child: Text(
+                                          '${viec.soLuongTuyen > 0 ? 'Đã tuyển ${viec.soLuongDaTuyen}/${viec.soLuongTuyen} • ' : ''}${viec.soLuongUngVien} ứng viên • Hạn: ${DinhDang.dinhDangNgay(viec.hanNop)}',
                                           style: TextStyle(
                                             fontSize: 12.5,
                                             fontWeight: FontWeight.w600,
                                             color: GiaoDienChung
                                                 .mauChinhTheoTheme(context),
+                                          ),
                                           ),
                                         ),
                                         PopupMenuButton<String>(
@@ -345,17 +361,7 @@ class _ManHinhQuanLyTinState extends State<ManHinhQuanLyTin> {
                                                 ),
                                               );
                                             } else if (lenh == 'trang_thai') {
-                                              DieuKhienViecLam.instance
-                                                  .doiTrangThaiViecLam(
-                                                    viec.maViecLam,
-                                                    viec.trangThai ==
-                                                            TrangThaiViecLam
-                                                                .dangMo
-                                                        ? TrangThaiViecLam
-                                                              .daDong
-                                                        : TrangThaiViecLam
-                                                              .dangMo,
-                                                  );
+                                              _doiTrangThaiTin(viec);
                                             } else if (lenh == 'xoa') {
                                               _xacNhanXoaTin(viec);
                                             }
@@ -409,4 +415,3 @@ class _ManHinhQuanLyTinState extends State<ManHinhQuanLyTin> {
     );
   }
 }
-

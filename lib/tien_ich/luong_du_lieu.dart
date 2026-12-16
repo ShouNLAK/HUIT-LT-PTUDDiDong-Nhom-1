@@ -1,7 +1,5 @@
 import 'dart:async';
 
-/// Kênh luồng nhớ giá trị mới nhất giúp nhiều StreamBuilder dùng chung một
-/// truy vấn và tránh quay lại trạng thái đang tải khi lọc hoặc cập nhật cục bộ.
 class KenhLuongNhoTrangThai<T> {
   final Stream<T> Function() _taoLuongNguon;
   final Set<MultiStreamController<T>> _nguoiNghe = <MultiStreamController<T>>{};
@@ -66,7 +64,6 @@ class KenhLuongNhoTrangThai<T> {
     }
   }
 
-  /// Đặt lại trạng thái cache và đóng kết nối nguồn khi đăng xuất hoặc đổi ngữ cảnh.
   void datLai() {
     _dangKyNguon?.cancel();
     _dangKyNguon = null;
@@ -75,7 +72,6 @@ class KenhLuongNhoTrangThai<T> {
   }
 }
 
-/// Kho quản lý nhiều KenhLuongNhoTrangThai theo khóa định danh.
 class KhoLuongTheoKhoa<K, T> {
   final Map<K, KenhLuongNhoTrangThai<T>> _cacKenh = {};
 
