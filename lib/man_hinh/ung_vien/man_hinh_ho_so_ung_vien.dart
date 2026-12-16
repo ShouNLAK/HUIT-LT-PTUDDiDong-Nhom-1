@@ -447,6 +447,14 @@ class _ManHinhHoSoUngVienState extends State<ManHinhHoSoUngVien> {
         bytesCloud = tc?.duLieuBytes;
       }
 
+      if (DichVuAiCv.khoaHienTai.isEmpty) {
+        if (!mounted) return;
+        bool daCauHinh = await hienThiHopThoaiCaiDatKhoaAi(context);
+        if (!mounted || !daCauHinh || DichVuAiCv.khoaHienTai.isEmpty) {
+          return;
+        }
+      }
+
       KetQuaDocCvAi ketQua = await DichVuAiCv.instance.phanTichVaDichCv(
         tenTep: tenTep,
         duongDanNoiBo: duongDanNoiBo,
@@ -915,6 +923,15 @@ class _ManHinhHoSoUngVienState extends State<ManHinhHoSoUngVien> {
                         nguoiDung?.maNguoiDung ?? '',
                       ),
                       builder: (context, snapshot) {
+                        if (snapshot.hasError && !snapshot.hasData) {
+                          return Text(
+                            'Không tải được kho CV. Vui lòng kiểm tra kết nối mạng.',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              color: GiaoDienChung.mauLoiTheoTheme(context),
+                            ),
+                          );
+                        }
                         List<CvUngVien> dsCv = snapshot.data ?? [];
                         if (dsCv.isEmpty) {
                           return Text(

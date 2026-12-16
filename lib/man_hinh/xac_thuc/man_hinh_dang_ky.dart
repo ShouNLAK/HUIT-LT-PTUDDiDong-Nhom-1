@@ -270,7 +270,7 @@ class _ManHinhDangKyState extends State<ManHinhDangKy> {
                                           toiDa: 200,
                                         ),
                                   ),
-                                  const SizedBox(height: 12),
+                                  const SizedBox(height: 18),
                                   ChonTinhThanhTruong(
                                     nhan: 'Tỉnh / Thành phố công ty',
                                     giaTri: _tinhThanhCongTy,

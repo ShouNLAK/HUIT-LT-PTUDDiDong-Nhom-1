@@ -176,6 +176,39 @@ class DieuKhienUngTuyen {
     return ketQua;
   }
 
+  static Map<String, List<DonUngTuyen>> timDonKhacCuaCungUngVien(
+    List<DonUngTuyen> danhSach,
+  ) {
+    Map<String, List<DonUngTuyen>> ketQua = {};
+    for (DonUngTuyen don in danhSach) {
+      String maUv = don.maUngVien.trim();
+      String email = don.emailUngVien.trim().toLowerCase();
+      String sdt = KiemTraDuLieu.chuanHoaSoDienThoai(don.soDienThoaiUngVien);
+      List<DonUngTuyen> khac = [];
+      Set<String> daThem = {};
+      for (DonUngTuyen ung in danhSach) {
+        if (ung.maDon == don.maDon || daThem.contains(ung.maDon)) {
+          continue;
+        }
+        String maUv2 = ung.maUngVien.trim();
+        String email2 = ung.emailUngVien.trim().toLowerCase();
+        String sdt2 = KiemTraDuLieu.chuanHoaSoDienThoai(ung.soDienThoaiUngVien);
+        bool trung =
+            (maUv.isNotEmpty && maUv == maUv2) ||
+            (email.isNotEmpty && email == email2) ||
+            (sdt.isNotEmpty && sdt == sdt2);
+        if (trung) {
+          daThem.add(ung.maDon);
+          khac.add(ung);
+        }
+      }
+      if (khac.isNotEmpty) {
+        ketQua[don.maDon] = khac;
+      }
+    }
+    return ketQua;
+  }
+
   Future<String?> nopDonUngTuyen(DonUngTuyen don) async {
     String? uid = FirebaseAuth.instance.currentUser?.uid;
     if (!DieuKhienXacThuc.firebaseSanSang || uid == null) {

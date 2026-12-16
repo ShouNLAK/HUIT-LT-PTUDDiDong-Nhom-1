@@ -228,6 +228,12 @@ class DieuKhienViecLam {
       if ((snap.data()!['maNhaTuyenDung'] ?? '').toString() != uid) {
         return 'Bạn không có quyền đổi trạng thái tin này.';
       }
+      if (trangThaiMoi == TrangThaiViecLam.dangMo) {
+        ViecLam viec = ViecLam.fromMap(snap.data()!);
+        if (viec.daHetHan) {
+          return 'Tin đã hết hạn nộp hồ sơ. Vui lòng gia hạn hoặc chỉnh sửa hạn nộp trước khi mở lại.';
+        }
+      }
       await ref.update({'trangThai': trangThaiMoi.ma});
       return null;
     } catch (loi) {

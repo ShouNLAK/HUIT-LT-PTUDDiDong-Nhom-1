@@ -81,6 +81,14 @@ class DichVuBanDo {
           timeLimit: Duration(seconds: 8),
         ),
       );
+      if (!viTri.latitude.isFinite ||
+          !viTri.longitude.isFinite ||
+          viTri.latitude < -90 ||
+          viTri.latitude > 90 ||
+          viTri.longitude < -180 ||
+          viTri.longitude > 180) {
+        return null;
+      }
       return LatLng(viTri.latitude, viTri.longitude);
     } catch (_) {
       return null;
@@ -392,14 +400,25 @@ class DichVuBanDo {
       if (phanHoi.statusCode != 200) {
         return [];
       }
-      List<dynamic> duLieu = jsonDecode(phanHoi.body) as List<dynamic>;
+      dynamic decoded = jsonDecode(phanHoi.body);
+      if (decoded is! List) {
+        return [];
+      }
       List<KetQuaTimDiaChi> ketQua = [];
-      for (dynamic item in duLieu) {
+      for (dynamic item in decoded) {
         if (item is Map<String, dynamic>) {
           double? viDo = double.tryParse(item['lat']?.toString() ?? '');
           double? kinhDo = double.tryParse(item['lon']?.toString() ?? '');
           String ten = (item['display_name'] ?? '').toString();
-          if (viDo != null && kinhDo != null && ten.isNotEmpty) {
+          bool toaDoHopLe = viDo != null &&
+              kinhDo != null &&
+              viDo.isFinite &&
+              kinhDo.isFinite &&
+              viDo >= -90 &&
+              viDo <= 90 &&
+              kinhDo >= -180 &&
+              kinhDo <= 180;
+          if (toaDoHopLe && ten.isNotEmpty) {
             ketQua.add(
               KetQuaTimDiaChi(tenHienThi: ten, toaDo: LatLng(viDo, kinhDo)),
             );

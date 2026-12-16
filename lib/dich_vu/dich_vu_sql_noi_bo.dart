@@ -8,14 +8,28 @@ class DichVuSqlNoiBo {
   static final DichVuSqlNoiBo instance = DichVuSqlNoiBo._();
 
   static Database? _csdl;
+  static Future<Database>? _dangMoCsdl;
 
   Future<Database> layCoSoDuLieu() async {
     if (_csdl != null) {
       return _csdl!;
     }
+    if (_dangMoCsdl != null) {
+      return _dangMoCsdl!;
+    }
+    _dangMoCsdl = _moCoSoDuLieu();
+    try {
+      _csdl = await _dangMoCsdl!;
+      return _csdl!;
+    } finally {
+      _dangMoCsdl = null;
+    }
+  }
+
+  Future<Database> _moCoSoDuLieu() async {
     String duongDanThuMuc = await getDatabasesPath();
     String duongDanTep = join(duongDanThuMuc, 'jobconnect_noi_bo.db');
-    _csdl = await openDatabase(
+    return await openDatabase(
       duongDanTep,
       version: 2,
       onCreate: (db, version) async {
@@ -47,7 +61,6 @@ class DichVuSqlNoiBo {
         }
       },
     );
-    return _csdl!;
   }
 
   Future<void> _taoBangBoSungV2(Database db) async {
@@ -102,6 +115,9 @@ class DichVuSqlNoiBo {
   ) async {
     String sachTen = tenBoLoc.trim();
     if (maNguoiDung.isEmpty || sachTen.isEmpty) return;
+    if (sachTen.length > 60) {
+      sachTen = sachTen.substring(0, 60);
+    }
     try {
       Database db = await layCoSoDuLieu();
       await db.delete(
@@ -133,14 +149,16 @@ class DichVuSqlNoiBo {
       );
       List<Map<String, dynamic>> ketQua = [];
       for (Map<String, dynamic> item in dong) {
-        dynamic parsed = jsonDecode((item['duLieuJson'] ?? '{}').toString());
-        if (parsed is Map<String, dynamic>) {
-          ketQua.add({
-            'id': item['id'],
-            'tenBoLoc': (item['tenBoLoc'] ?? '').toString(),
-            'duLieu': parsed,
-          });
-        }
+        try {
+          dynamic parsed = jsonDecode((item['duLieuJson'] ?? '{}').toString());
+          if (parsed is Map<String, dynamic>) {
+            ketQua.add({
+              'id': item['id'],
+              'tenBoLoc': (item['tenBoLoc'] ?? '').toString(),
+              'duLieu': parsed,
+            });
+          }
+        } catch (_) {}
       }
       return ketQua;
     } catch (_) {
@@ -171,6 +189,9 @@ class DichVuSqlNoiBo {
     String sach = tuKhoa.trim();
     if (sach.isEmpty || maNguoiDung.isEmpty) {
       return;
+    }
+    if (sach.length > 120) {
+      sach = sach.substring(0, 120);
     }
     try {
       Database db = await layCoSoDuLieu();

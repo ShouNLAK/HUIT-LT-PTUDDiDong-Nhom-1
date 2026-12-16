@@ -9,12 +9,14 @@ import 'package:http/testing.dart';
 import 'package:huit_lt_ptuddidong_nhom_1/dich_vu/dich_vu_ai_cv.dart';
 import 'package:huit_lt_ptuddidong_nhom_1/dich_vu/dich_vu_ban_do.dart';
 import 'package:huit_lt_ptuddidong_nhom_1/dich_vu/dich_vu_tep_va_anh.dart';
+import 'package:huit_lt_ptuddidong_nhom_1/dich_vu/dich_vu_thoi_tiet.dart';
 import 'package:huit_lt_ptuddidong_nhom_1/dieu_khien/dieu_khien_thong_bao.dart';
 import 'package:huit_lt_ptuddidong_nhom_1/dieu_khien/dieu_khien_ung_tuyen.dart';
 import 'package:huit_lt_ptuddidong_nhom_1/dieu_khien/dieu_khien_viec_lam.dart';
 import 'package:huit_lt_ptuddidong_nhom_1/dieu_khien/dieu_khien_xac_thuc.dart';
 import 'package:huit_lt_ptuddidong_nhom_1/man_hinh/chung/man_hinh_ban_do.dart';
 import 'package:huit_lt_ptuddidong_nhom_1/man_hinh/chung/man_hinh_chao.dart';
+import 'package:huit_lt_ptuddidong_nhom_1/man_hinh/chung/man_hinh_doi_mat_khau.dart';
 import 'package:huit_lt_ptuddidong_nhom_1/man_hinh/nha_tuyen_dung/khung_nha_tuyen_dung.dart';
 import 'package:huit_lt_ptuddidong_nhom_1/man_hinh/nha_tuyen_dung/man_hinh_bieu_mau_tin.dart';
 import 'package:huit_lt_ptuddidong_nhom_1/man_hinh/nha_tuyen_dung/man_hinh_quan_ly_tin.dart';
@@ -30,6 +32,7 @@ import 'package:huit_lt_ptuddidong_nhom_1/man_hinh/ung_vien/man_hinh_tim_kiem.da
 import 'package:huit_lt_ptuddidong_nhom_1/man_hinh/xac_thuc/man_hinh_dang_ky.dart';
 import 'package:huit_lt_ptuddidong_nhom_1/man_hinh/xac_thuc/man_hinh_dang_nhap.dart';
 import 'package:huit_lt_ptuddidong_nhom_1/mo_hinh/bo_loc_viec_lam.dart';
+import 'package:huit_lt_ptuddidong_nhom_1/mo_hinh/cv_ung_vien.dart';
 import 'package:huit_lt_ptuddidong_nhom_1/mo_hinh/don_ung_tuyen.dart';
 import 'package:huit_lt_ptuddidong_nhom_1/mo_hinh/ho_so_cong_ty.dart';
 import 'package:huit_lt_ptuddidong_nhom_1/mo_hinh/ho_so_ung_vien.dart';
@@ -41,6 +44,7 @@ import 'package:huit_lt_ptuddidong_nhom_1/thanh_phan/chon_tinh_thanh_sheet.dart'
 import 'package:huit_lt_ptuddidong_nhom_1/thanh_phan/danh_sach_rut_gon.dart';
 import 'package:huit_lt_ptuddidong_nhom_1/thanh_phan/huy_hieu_phu_hop.dart';
 import 'package:huit_lt_ptuddidong_nhom_1/thanh_phan/khung_hien_thi_cv.dart';
+import 'package:huit_lt_ptuddidong_nhom_1/thanh_phan/khung_trao_doi_don.dart';
 import 'package:huit_lt_ptuddidong_nhom_1/thanh_phan/khung_trong.dart';
 import 'package:huit_lt_ptuddidong_nhom_1/thanh_phan/khung_xuong_tai_du_lieu.dart';
 import 'package:huit_lt_ptuddidong_nhom_1/thanh_phan/nut_bam_xu_ly.dart';
@@ -1608,6 +1612,8 @@ void main() {
         );
 
         // 4. Kiem tra Gemma 4 31B AI Doc & Dich da ngon ngu -> Tieng Viet
+        DichVuAiCv.datKhoaApi('test-mock-key');
+        addTearDown(() => DichVuAiCv.datKhoaApi(null));
         DichVuAiCv.xoaBoNhoTam();
         int soLanGoiApi = 0;
         String urlDaGoi = '';
@@ -2185,5 +2191,445 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    testWidgets(
+      'Kiem tra bo sung an toan: CvUngVien, emoji layChuCaiDau, doi mat khau trung va empty AI key',
+      (WidgetTester tester) async {
+        DichVuAiCv.datKhoaApi(null);
+        KetQuaDocCvAi thieuKhoa = await DichVuAiCv.instance.phanTichVaDichCv(
+          tenTep: 'cv.txt',
+          duLieuBytes: Uint8List.fromList(utf8.encode('Flutter Dev')),
+        );
+        expect(thieuKhoa.thanhCong, isFalse);
+        expect(thieuKhoa.thongBaoLoi, contains('API Key'));
+
+        expect(DinhDang.layChuCaiDau('🚀 Team'), '🚀T');
+        expect(DinhDang.layChuCaiDau('   '), 'J');
+
+        final CvUngVien cvAm = CvUngVien.fromMap({
+          'maCv': 'cv_1',
+          'maUngVien': 'uv_1',
+          'tenCv': 'CV Test',
+          'tenTep': 'cv.pdf',
+          'kichThuocByte': -500,
+        });
+        expect(cvAm.kichThuocByte, 0);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: GiaoDienChung.taoGiaoDienSang(),
+            home: const ManHinhDoiMatKhau(),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final Finder fields = find.byType(TextFormField);
+        await tester.enterText(fields.at(0), 'MatKhau123');
+        await tester.enterText(fields.at(1), 'MatKhau123');
+        await tester.enterText(fields.at(2), 'MatKhau123');
+        await tester.tap(find.text('Cập nhật mật khẩu'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Mật khẩu mới phải khác mật khẩu hiện tại'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'KhungTraoDoiDon chan tin nhan vuot qua 1000 ky tu',
+      (WidgetTester tester) async {
+        final DonUngTuyen donMau = DonUngTuyen(
+          maDon: 'don_chat_1',
+          maViecLam: 'v_1',
+          maNhaTuyenDung: 'ntd_1',
+          maUngVien: 'uv_1',
+          tieuDeViecLam: 'Flutter Dev',
+          tenCongTy: 'HUIT Tech',
+          diaDiemViecLam: 'TP. Hồ Chí Minh',
+          mucLuongHienThi: '20 triệu/tháng',
+          hinhThucLamViec: 'Toàn thời gian',
+          tenUngVien: 'Nguyen Van A',
+          emailUngVien: 'a@huit.edu.vn',
+          soDienThoaiUngVien: '0901234567',
+          tenCv: 'cv.pdf',
+          tenTepCv: 'cv.pdf',
+          ngayNop: DateTime.now(),
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: GiaoDienChung.taoGiaoDienSang(),
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: KhungTraoDoiDon(
+                  don: donMau,
+                  maNguoiHienTai: 'uv_1',
+                  tenNguoiHienTai: 'Nguyen Van A',
+                  vaiTroNguoiHienTai: 'ung_vien',
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.enterText(find.byType(TextField), 'a' * 1001);
+        await tester.tap(find.byIcon(Icons.send_rounded));
+        await tester.pump();
+        expect(
+          find.text('Nội dung tin nhắn không vượt quá 1000 ký tự.'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    test(
+      'DieuKhienUngTuyen.timDonKhacCuaCungUngVien nhan dien chinh xac va khong trung lap',
+      () {
+        final DateTime goc = DateTime(2026, 5, 1, 9, 0);
+        DonUngTuyen taoDon({
+          required String maDon,
+          required String maViec,
+          required String maUv,
+          required String email,
+          required String sdt,
+        }) {
+          return DonUngTuyen(
+            maDon: maDon,
+            maViecLam: maViec,
+            maNhaTuyenDung: 'ntd_1',
+            maUngVien: maUv,
+            tieuDeViecLam: 'Vị trí $maViec',
+            tenCongTy: 'HUIT Tech',
+            diaDiemViecLam: 'TP. Hồ Chí Minh',
+            mucLuongHienThi: '20 triệu',
+            hinhThucLamViec: 'Toàn thời gian',
+            tenUngVien: 'UV $maDon',
+            emailUngVien: email,
+            soDienThoaiUngVien: sdt,
+            tenCv: 'cv.pdf',
+            tenTepCv: 'cv.pdf',
+            ngayNop: goc,
+          );
+        }
+
+        final List<DonUngTuyen> danhSach = [
+          taoDon(
+            maDon: 'd1',
+            maViec: 'v1',
+            maUv: 'uv_a',
+            email: 'a@huit.edu.vn',
+            sdt: '0901234567',
+          ),
+          taoDon(
+            maDon: 'd2',
+            maViec: 'v2',
+            maUv: 'uv_a',
+            email: '  A@HUIT.EDU.VN ',
+            sdt: '0901 234-567',
+          ),
+          taoDon(
+            maDon: 'd3',
+            maViec: 'v3',
+            maUv: 'uv_khac',
+            email: 'a@huit.edu.vn',
+            sdt: '0999888777',
+          ),
+          taoDon(
+            maDon: 'd4',
+            maViec: 'v4',
+            maUv: 'uv_sdt',
+            email: 'khac@huit.edu.vn',
+            sdt: '0901-234.567',
+          ),
+          taoDon(
+            maDon: 'd2',
+            maViec: 'v2',
+            maUv: 'uv_a',
+            email: 'a@huit.edu.vn',
+            sdt: '0901234567',
+          ),
+          taoDon(
+            maDon: 'd_rong_1',
+            maViec: 'v5',
+            maUv: '',
+            email: '',
+            sdt: '',
+          ),
+          taoDon(
+            maDon: 'd_rong_2',
+            maViec: 'v6',
+            maUv: '',
+            email: '',
+            sdt: '',
+          ),
+        ];
+
+        final Map<String, List<DonUngTuyen>> ketQua =
+            DieuKhienUngTuyen.timDonKhacCuaCungUngVien(danhSach);
+        expect(
+          ketQua['d1']!.map((e) => e.maDon).toList(),
+          equals(['d2', 'd3', 'd4']),
+        );
+        expect(
+          ketQua['d2']!.map((e) => e.maDon).toList(),
+          equals(['d1', 'd3', 'd4']),
+        );
+        expect(ketQua['d_rong_1'], isNull);
+        expect(ketQua['d_rong_2'], isNull);
+      },
+    );
+
+    testWidgets(
+      'ManHinhXemCvUngVien hien thi Nhat ky hoat dong moi nhat truoc va BangSoSanhUngVienSheet hoat dong on dinh tren man hinh hep',
+      (WidgetTester tester) async {
+        final DateTime mocCu = DateTime(2026, 5, 1, 8, 30);
+        final DateTime mocMoi = DateTime(2026, 5, 3, 14, 15);
+        final DonUngTuyen donDayDu = DonUngTuyen(
+          maDon: 'don_tv5_1',
+          maViecLam: 'v_tv5',
+          maNhaTuyenDung: 'ntd_1',
+          maUngVien: 'uv_tv5_1',
+          tieuDeViecLam: 'Flutter Developer',
+          tenCongTy: 'HUIT Tech',
+          diaDiemViecLam: 'TP. Hồ Chí Minh',
+          mucLuongHienThi: '20 - 30 triệu',
+          hinhThucLamViec: 'Toàn thời gian',
+          tenUngVien: 'Tran Minh An',
+          emailUngVien: 'an@huit.edu.vn',
+          soDienThoaiUngVien: '0901234567',
+          tenCv: 'cv_an.pdf',
+          tenTepCv: 'cv_an.pdf',
+          kyNangUngVien: const ['Flutter', 'Dart'],
+          kinhNghiemUngVien: '2 năm Flutter',
+          hocVanUngVien: 'ĐH Công Thương TP.HCM',
+          diemDanhGiaTrungBinh: 4.5,
+          ngayNop: mocCu,
+          lichSuTrangThai: [
+            MocLichSuTrangThai(
+              maTrangThai: 'da_nop',
+              tieuDe: 'Mốc nộp hồ sơ cũ',
+              moTa: 'Đã gửi CV',
+              nguoiThucHien: 'Tran Minh An',
+              thoiGian: mocCu,
+            ),
+            MocLichSuTrangThai(
+              maTrangThai: 'phong_van',
+              tieuDe: 'Mốc mời phỏng vấn mới nhất',
+              moTa: 'Phòng họp trực tuyến',
+              nguoiThucHien: 'HUIT Tech',
+              thoiGian: mocMoi,
+            ),
+          ],
+          tinNhanTraoDoi: [
+            TinNhanDon(
+              maTinNhan: 't1',
+              maNguoiGui: 'ntd_1',
+              tenNguoiGui: 'HUIT Tech',
+              vaiTroNguoiGui: 'nha_tuyen_dung',
+              noiDung: 'Chào bạn',
+              thoiGian: mocMoi,
+            ),
+            TinNhanDon(
+              maTinNhan: 't2',
+              maNguoiGui: 'uv_tv5_1',
+              tenNguoiGui: 'Tran Minh An',
+              vaiTroNguoiGui: 'ung_vien',
+              noiDung: 'Em cảm ơn ạ',
+              thoiGian: mocMoi,
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: GiaoDienChung.taoGiaoDienSang(),
+            home: ManHinhXemCvUngVien(donUngTuyen: donDayDu),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final ScrollPosition viTriCuon = tester
+            .state<ScrollableState>(find.byType(Scrollable).first)
+            .position;
+        for (int i = 0; i < 6; i++) {
+          viTriCuon.jumpTo(viTriCuon.maxScrollExtent);
+          await tester.pumpAndSettle();
+        }
+        expect(find.text('Nhật ký hoạt động hồ sơ'), findsOneWidget);
+        expect(
+          find.text('Đã có 2 tin nhắn trao đổi trực tiếp ở mục trên.'),
+          findsOneWidget,
+        );
+        final double yMoi = tester
+            .getTopLeft(find.text('Mốc mời phỏng vấn mới nhất'))
+            .dy;
+        final double yCu = tester.getTopLeft(find.text('Mốc nộp hồ sơ cũ')).dy;
+        expect(yMoi, lessThan(yCu));
+
+        final DonUngTuyen donThieu = DonUngTuyen(
+          maDon: 'don_tv5_2',
+          maViecLam: 'v_tv5',
+          maNhaTuyenDung: 'ntd_1',
+          maUngVien: 'uv_tv5_2',
+          tieuDeViecLam: 'Flutter Developer',
+          tenCongTy: 'HUIT Tech',
+          diaDiemViecLam: 'TP. Hồ Chí Minh',
+          mucLuongHienThi: '20 - 30 triệu',
+          hinhThucLamViec: 'Toàn thời gian',
+          tenUngVien: 'Le Binh',
+          emailUngVien: 'binh@huit.edu.vn',
+          soDienThoaiUngVien: '0909888777',
+          tenCv: 'cv_binh.pdf',
+          tenTepCv: 'cv_binh.pdf',
+          ngayNop: mocCu,
+        );
+        final ViecLam viecMau = ViecLam(
+          maViecLam: 'v_tv5',
+          maNhaTuyenDung: 'ntd_1',
+          tieuDe: 'Flutter Developer',
+          tenCongTy: 'HUIT Tech',
+          diaDiem: 'TP. Hồ Chí Minh',
+          nganhNghe: 'Công nghệ thông tin',
+          capBac: 'Nhân viên',
+          hinhThucLamViec: 'Toàn thời gian',
+          luongToiThieu: 20,
+          luongToiDa: 30,
+          moTa: 'Mo ta cong viec dai hon muoi ky tu.',
+          yeuCau: 'Yeu cau Flutter va Dart.',
+          kyNangYeuCau: const ['Flutter', 'Dart', 'Firebase'],
+          hanNop: mocMoi.add(const Duration(days: 20)),
+          ngayTao: mocCu,
+        );
+        DonUngTuyen? donDuocMo;
+
+        await tester.binding.setSurfaceSize(const Size(360, 800));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: GiaoDienChung.taoGiaoDienSang(),
+            home: Scaffold(
+              body: BangSoSanhUngVienSheet(
+                danhSach: [donDayDu, donThieu],
+                banDoViec: {'v_tv5': viecMau},
+                banDoDonKhac: {
+                  'don_tv5_1': [donThieu],
+                },
+                tinhPhanTramKyNang: (d, v) =>
+                    d.maDon == 'don_tv5_1' ? 67 : 0,
+                khiXemCv: (d) => donDuocMo = d,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('So sánh 2 ứng viên'), findsOneWidget);
+        expect(find.text('4.5/5'), findsOneWidget);
+        expect(find.text('Chưa chấm'), findsOneWidget);
+        expect(find.text('Chưa cập nhật'), findsWidgets);
+        expect(find.text('Chưa đặt lịch'), findsWidgets);
+        expect(find.text('1 đơn khác'), findsOneWidget);
+        await tester.ensureVisible(find.text('Xem CV').first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Xem CV').first);
+        await tester.pump();
+        expect(donDuocMo?.maDon, 'don_tv5_1');
+        expect(tester.takeException(), isNull);
+      },
+    );
+  });
+
+  group('DichVuThoiTiet', () {
+    setUp(() {
+      DichVuThoiTiet.instance.xoaBoNhoTam();
+    });
+
+    tearDown(() {
+      DichVuThoiTiet.instance.xoaBoNhoTam();
+      DichVuThoiTiet.instance.datClientKiemThu(http.Client());
+    });
+
+    test('Phân tích Open-Meteo, dùng cache và chặn tọa độ không hợp lệ', () async {
+      int soLanGoi = 0;
+      DichVuThoiTiet.instance.datClientKiemThu(
+        MockClient((req) async {
+          soLanGoi++;
+          return http.Response(
+            jsonEncode({
+              'current': {
+                'temperature_2m': 31.4,
+                'relative_humidity_2m': 68,
+                'weather_code': 1,
+                'wind_speed_10m': 11.8,
+              },
+            }),
+            200,
+          );
+        }),
+      );
+
+      ThongTinThoiTiet? khongHopLe = await DichVuThoiTiet.instance
+          .layThoiTietHienTai(viDo: 999, kinhDo: 106.7);
+      expect(khongHopLe, isNull);
+      expect(soLanGoi, 0);
+
+      ThongTinThoiTiet? lan1 = await DichVuThoiTiet.instance
+          .layThoiTietHienTai(viDo: 10.7769, kinhDo: 106.7009);
+      expect(lan1, isNotNull);
+      expect(lan1!.chuoiNhietDo, '31°C');
+      expect(lan1.moTa, 'Nắng nhẹ');
+      expect(lan1.doAmPhanTram, 68);
+      expect(lan1.chuoiGio, '12 km/h');
+      expect(lan1.nguonApi, 'Open-Meteo');
+      expect(soLanGoi, 1);
+
+      ThongTinThoiTiet? lan2 = await DichVuThoiTiet.instance
+          .layThoiTietHienTai(viDo: 10.777, kinhDo: 106.701);
+      expect(lan2?.chuoiNhietDo, '31°C');
+      expect(soLanGoi, 1);
+    });
+
+    test('Trả null an toàn khi API lỗi HTTP', () async {
+      DichVuThoiTiet.instance.datClientKiemThu(
+        MockClient((_) async => http.Response('error', 503)),
+      );
+      ThongTinThoiTiet? kq = await DichVuThoiTiet.instance.layThoiTietHienTai(
+        viDo: 21.0285,
+        kinhDo: 105.8542,
+      );
+      expect(kq, isNull);
+    });
+
+    test('KetQuaDocCvAi.apDungVaoHoSo tuân thủ giới hạn Firestore Rules và chuẩn hóa +84', () {
+      KetQuaDocCvAi kqAi = KetQuaDocCvAi(
+        thanhCong: true,
+        ngonNguGoc: 'Tiếng Việt',
+        hoTen: 'Mai Linh Lan',
+        soDienThoai: '+84 123 456 789',
+        diaChi: 'Quận Hoàng Mai, Hà Nội',
+        tomTatTiengViet: 'A' * 2500,
+        viTriPhuHop: List.generate(35, (i) => 'Vị trí $i ${'x' * 90}'),
+        kyNang: List.generate(60, (i) => 'Kỹ năng $i ${'y' * 90}'),
+        hocVan: ['B' * 2500],
+        kinhNghiemLamViec: [
+          MucKinhNghiemAi(
+            thoiGian: '03/2022 - 08/2025',
+            congTy: 'Công ty ABC',
+            chucDanh: 'Web Developer',
+            moTaTiengViet: 'C' * 3500,
+          ),
+        ],
+      );
+      HoSoUngVien ketQua = kqAi.apDungVaoHoSo(
+        const HoSoUngVien(maNguoiDung: 'u_test'),
+        thayTheDanhSach: true,
+      );
+      expect(ketQua.soDienThoai, '0123456789');
+      expect(ketQua.diaDiemMongMuon, 'TP. Hà Nội');
+      expect(ketQua.viTriMongMuon.length, 30);
+      expect(ketQua.viTriMongMuon.every((e) => e.length <= 80), isTrue);
+      expect(ketQua.kyNang.length, 50);
+      expect(ketQua.kyNang.every((e) => e.length <= 80), isTrue);
+      expect(ketQua.mucTieuNgheNghiep.length, 2000);
+      expect(ketQua.hocVan.length, 2000);
+      expect(ketQua.kinhNghiem.length, 3000);
+    });
   });
 }

@@ -221,13 +221,21 @@ class _ManHinhXemCvUngVienState extends State<ManHinhXemCvUngVien> {
         initialData: DieuKhienUngTuyen.instance.donCuaNhaTuyenDungDaTai(maNtd),
         stream: DieuKhienUngTuyen.instance.luongDonCuaNhaTuyenDung(maNtd),
         builder: (context, donSnap) {
+          List<DonUngTuyen> tatCaDon = donSnap.data ?? const [];
           DonUngTuyen don = _donHienTai;
-          for (DonUngTuyen item in (donSnap.data ?? const [])) {
+          for (DonUngTuyen item in tatCaDon) {
             if (item.maDon == _donHienTai.maDon) {
               don = item;
               break;
             }
           }
+          List<DonUngTuyen> donKhacCungUv =
+              DieuKhienUngTuyen.timDonKhacCuaCungUngVien(
+                tatCaDon.any((e) => e.maDon == don.maDon)
+                    ? tatCaDon
+                    : [don, ...tatCaDon],
+              )[don.maDon] ??
+              const [];
           List<String> viTri = don.viTriMongMuon.isNotEmpty
               ? don.viTriMongMuon
               : (_hoSoCapNhat?.viTriMongMuon ?? []);
@@ -673,10 +681,179 @@ class _ManHinhXemCvUngVienState extends State<ManHinhXemCvUngVien> {
                   ),
                 ],
               ],
+              if (donKhacCungUv.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                _khungDonKhacCungUngVien(context, donKhacCungUv),
+              ],
+              const SizedBox(height: 14),
+              _khungNhatKyHoatDong(context, don),
               const SizedBox(height: 24),
             ],
           );
         },
+      ),
+    );
+  }
+
+  Widget _khungDonKhacCungUngVien(
+    BuildContext context,
+    List<DonUngTuyen> donKhac,
+  ) {
+    return Card(
+      color: GiaoDienChung.mauCanhBaoNenTheoTheme(context),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.people_alt_outlined,
+                  size: 19,
+                  color: GiaoDienChung.mauCanhBaoTheoTheme(context),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Ứng viên này còn nộp ${donKhac.length} hồ sơ khác tại công ty',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: GiaoDienChung.mauCanhBaoTheoTheme(context),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ...donKhac.map(
+              (d) => Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  '• ${d.tieuDeViecLam} — ${d.trangThai.tenHienThi} (${DinhDang.dinhDangNgay(d.ngayNop)})',
+                  style: const TextStyle(fontSize: 13, height: 1.35),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _khungNhatKyHoatDong(BuildContext context, DonUngTuyen don) {
+    List<MocLichSuTrangThai> lichSuMoiNhat = List<MocLichSuTrangThai>.from(
+      don.lichSuHienThi,
+    )..sort((a, b) => b.thoiGian.compareTo(a.thoiGian));
+    Color mauChinh = GiaoDienChung.mauChinhTheoTheme(context);
+    Color mauPhu = GiaoDienChung.mauChuPhuTheoTheme(context);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.history_rounded, size: 20, color: mauChinh),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'Nhật ký hoạt động hồ sơ',
+                    style: TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                Text(
+                  '${lichSuMoiNhat.length} mốc',
+                  style: TextStyle(fontSize: 12, color: mauPhu),
+                ),
+              ],
+            ),
+            if (don.tinNhanTraoDoi.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                'Đã có ${don.tinNhanTraoDoi.length} tin nhắn trao đổi trực tiếp ở mục trên.',
+                style: TextStyle(fontSize: 12.5, color: mauPhu),
+              ),
+            ],
+            const SizedBox(height: 12),
+            ...lichSuMoiNhat.asMap().entries.map((entry) {
+              int idx = entry.key;
+              MocLichSuTrangThai moc = entry.value;
+              bool cuoiCung = idx == lichSuMoiNhat.length - 1;
+              return IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      width: 22,
+                      child: Column(
+                        children: [
+                          Container(
+                            width: 10,
+                            height: 10,
+                            margin: const EdgeInsets.only(top: 5),
+                            decoration: BoxDecoration(
+                              color: idx == 0 ? mauChinh : mauPhu,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          if (!cuoiCung)
+                            Expanded(
+                              child: Container(
+                                width: 2,
+                                color: GiaoDienChung.mauVienTheoTheme(context),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(bottom: cuoiCung ? 0 : 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              moc.tieuDe,
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: idx == 0
+                                    ? FontWeight.w700
+                                    : FontWeight.w600,
+                              ),
+                            ),
+                            if (moc.moTa.trim().isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                moc.moTa.trim(),
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  height: 1.35,
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 2),
+                            Text(
+                              '${moc.nguoiThucHien.isNotEmpty ? '${moc.nguoiThucHien} • ' : ''}${DinhDang.dinhDangNgayGio(moc.thoiGian)}',
+                              style: TextStyle(fontSize: 11.5, color: mauPhu),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
+        ),
       ),
     );
   }

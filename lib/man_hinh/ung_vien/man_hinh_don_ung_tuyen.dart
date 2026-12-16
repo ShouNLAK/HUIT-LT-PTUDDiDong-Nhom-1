@@ -42,6 +42,13 @@ class _ManHinhDonUngTuyenState extends State<ManHinhDonUngTuyen> {
             snapshot.connectionState == ConnectionState.waiting) {
           return const DanhSachXuongViecLam();
         }
+        if (snapshot.hasError && !snapshot.hasData) {
+          return const KhungTrong(
+            tieuDe: 'Không tải được đơn ứng tuyển',
+            moTa: 'Vui lòng kiểm tra kết nối mạng hoặc thử lại sau.',
+            bieuTuong: Icons.cloud_off_outlined,
+          );
+        }
         List<DonUngTuyen> tatCa = snapshot.data ?? [];
 
         int choDuyet = tatCa

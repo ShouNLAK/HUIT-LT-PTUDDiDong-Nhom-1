@@ -137,6 +137,14 @@ class _KhungTraoDoiDonState extends State<KhungTraoDoiDon> {
   Future<void> _gui([String? mau]) async {
     String noiDung = (mau ?? _noiDungCtrl.text).trim();
     if (noiDung.isEmpty || _dangGui) return;
+    if (noiDung.length > 1000) {
+      ThongBaoSnackbar.hienThi(
+        context,
+        'Nội dung tin nhắn không vượt quá 1000 ký tự.',
+        laLoi: true,
+      );
+      return;
+    }
     setState(() => _dangGui = true);
     String? loi = await DieuKhienUngTuyen.instance.guiTinNhanTraoDoi(
       don: widget.don,

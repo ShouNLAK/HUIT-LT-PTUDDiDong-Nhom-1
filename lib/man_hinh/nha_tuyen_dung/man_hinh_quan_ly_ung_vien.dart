@@ -27,6 +27,8 @@ class _ManHinhQuanLyUngVienState extends State<ManHinhQuanLyUngVien> {
   final ValueNotifier<String> _maViecLoc = ValueNotifier('tat_ca');
   final ValueNotifier<TrangThaiDon?> _trangThaiLoc = ValueNotifier(null);
   final ValueNotifier<String> _kieuSapXep = ValueNotifier('moi_nhat');
+  final ValueNotifier<bool> _cheDoSoSanh = ValueNotifier(false);
+  final ValueNotifier<Set<String>> _maDonSoSanh = ValueNotifier(<String>{});
 
   @override
   void dispose() {
@@ -34,7 +36,54 @@ class _ManHinhQuanLyUngVienState extends State<ManHinhQuanLyUngVien> {
     _maViecLoc.dispose();
     _trangThaiLoc.dispose();
     _kieuSapXep.dispose();
+    _cheDoSoSanh.dispose();
+    _maDonSoSanh.dispose();
     super.dispose();
+  }
+
+  void _chuyenChonSoSanh(String maDon) {
+    HapticFeedback.selectionClick();
+    Set<String> moi = Set<String>.from(_maDonSoSanh.value);
+    if (moi.contains(maDon)) {
+      moi.remove(maDon);
+    } else {
+      if (moi.length >= 3) {
+        ThongBaoSnackbar.hienThi(
+          context,
+          'Chỉ có thể so sánh tối đa 3 ứng viên cùng lúc.',
+        );
+        return;
+      }
+      moi.add(maDon);
+    }
+    _maDonSoSanh.value = moi;
+  }
+
+  void _moBangSoSanhUngVien(
+    List<DonUngTuyen> danhSach,
+    Map<String, ViecLam> banDoViec,
+    Map<String, List<DonUngTuyen>> banDoDonKhac,
+  ) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => BangSoSanhUngVienSheet(
+        danhSach: danhSach,
+        banDoViec: banDoViec,
+        banDoDonKhac: banDoDonKhac,
+        tinhPhanTramKyNang: _tinhPhanTramKyNang,
+        khiXemCv: (don) {
+          Navigator.pop(ctx);
+          ChuyenTrang.moManHinh(
+            context,
+            ManHinhXemCvUngVien(donUngTuyen: don),
+          );
+        },
+      ),
+    );
   }
 
   int _tinhPhanTramKyNang(DonUngTuyen don, ViecLam? viec) {
@@ -248,6 +297,14 @@ class _ManHinhQuanLyUngVienState extends State<ManHinhQuanLyUngVien> {
                       donSnap.connectionState == ConnectionState.waiting) {
                     return const DanhSachXuongViecLam();
                   }
+                  if ((donSnap.hasError && !donSnap.hasData) ||
+                      (viecSnap.hasError && !viecSnap.hasData)) {
+                    return const KhungTrong(
+                      tieuDe: 'Không tải được hồ sơ ứng viên',
+                      moTa: 'Vui lòng kiểm tra kết nối mạng hoặc thử lại sau.',
+                      bieuTuong: Icons.cloud_off_outlined,
+                    );
+                  }
                   List<DonUngTuyen> tatCa = donSnap.data ?? [];
 
                   return ListenableBuilder(
@@ -319,229 +376,398 @@ class _ManHinhQuanLyUngVienState extends State<ManHinhQuanLyUngVien> {
                         );
                       }
 
-                      return ListView.separated(
-                        key: const PageStorageKey('quan_ly_ung_vien_danh_sach'),
-                        padding: const EdgeInsets.all(16),
-                        itemCount: hienThi.length,
-                        separatorBuilder: (context, i) =>
-                            const SizedBox(height: 10),
-                        itemBuilder: (context, index) {
-                          DonUngTuyen don = hienThi[index];
-                          ViecLam? viec = banDoViec[don.maViecLam];
-                          int phanTramKn = _tinhPhanTramKyNang(don, viec);
+                      Map<String, List<DonUngTuyen>> banDoDonKhac =
+                          DieuKhienUngTuyen.timDonKhacCuaCungUngVien(tatCa);
 
-                          return HieuUngXuatHien(
-                            key: ValueKey<String>(don.maDon),
-                            chiSo: index,
-                            child: Card(
-                                child: InkWell(
-                                  borderRadius: BorderRadius.circular(
-                                    GiaoDienChung.boGocVua,
-                                  ),
-                                  onTap: () {
-                                    ChuyenTrang.moManHinh(
-                                      context,
-                                      ManHinhXemCvUngVien(donUngTuyen: don),
-                                    );
-                                  },
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(14),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            AnhDaiDienWidget(
-                                              ten: don.tenUngVien,
-                                              duongDanUrl: don.anhUngVienUrl,
-                                              banKinh: 23,
+                      return Column(
+                        children: [
+                          ListenableBuilder(
+                            listenable: Listenable.merge([
+                              _cheDoSoSanh,
+                              _maDonSoSanh,
+                            ]),
+                            builder: (context, _) {
+                              bool cheDoSoSanh = _cheDoSoSanh.value;
+                              if (hienThi.length < 2 && !cheDoSoSanh) {
+                                return const SizedBox.shrink();
+                              }
+                              Set<String> daChon = _maDonSoSanh.value;
+                              List<DonUngTuyen> dsSoSanh = hienThi
+                                  .where((d) => daChon.contains(d.maDon))
+                                  .toList();
+                              return Container(
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  8,
+                                  16,
+                                  8,
+                                ),
+                                color: GiaoDienChung.mauBeMatTheoTheme(context),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        cheDoSoSanh
+                                            ? 'Đã chọn ${dsSoSanh.length}/3 ứng viên'
+                                            : '${hienThi.length} hồ sơ ứng viên',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          color:
+                                              GiaoDienChung.mauChuPhuTheoTheme(
+                                                context,
+                                              ),
+                                        ),
+                                      ),
+                                    ),
+                                    if (cheDoSoSanh &&
+                                        dsSoSanh.length >= 2) ...[
+                                      FilledButton.icon(
+                                        onPressed: () => _moBangSoSanhUngVien(
+                                          dsSoSanh,
+                                          banDoViec,
+                                          banDoDonKhac,
+                                        ),
+                                        icon: const Icon(
+                                          Icons.compare_arrows,
+                                          size: 17,
+                                        ),
+                                        label: const Text('So sánh'),
+                                      ),
+                                      const SizedBox(width: 8),
+                                    ],
+                                    OutlinedButton(
+                                      onPressed: () {
+                                        bool moi = !cheDoSoSanh;
+                                        _cheDoSoSanh.value = moi;
+                                        if (!moi) {
+                                          _maDonSoSanh.value = <String>{};
+                                        }
+                                      },
+                                      child: Text(
+                                        cheDoSoSanh ? 'Xong' : 'So sánh',
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                          Expanded(
+                            child: ListView.separated(
+                              key: const PageStorageKey(
+                                'quan_ly_ung_vien_danh_sach',
+                              ),
+                              padding: const EdgeInsets.all(16),
+                              itemCount: hienThi.length,
+                              separatorBuilder: (context, i) =>
+                                  const SizedBox(height: 10),
+                              itemBuilder: (context, index) {
+                                DonUngTuyen don = hienThi[index];
+                                ViecLam? viec = banDoViec[don.maViecLam];
+                                int phanTramKn = _tinhPhanTramKyNang(don, viec);
+                                int soDonKhac =
+                                    banDoDonKhac[don.maDon]?.length ?? 0;
+
+                                return HieuUngXuatHien(
+                                  key: ValueKey<String>(don.maDon),
+                                  chiSo: index,
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      ListenableBuilder(
+                                        listenable: Listenable.merge([
+                                          _cheDoSoSanh,
+                                          _maDonSoSanh,
+                                        ]),
+                                        builder: (context, _) {
+                                          if (!_cheDoSoSanh.value) {
+                                            return const SizedBox.shrink();
+                                          }
+                                          bool daChon = _maDonSoSanh.value
+                                              .contains(don.maDon);
+                                          return Padding(
+                                            padding: const EdgeInsets.only(
+                                              top: 14,
+                                              right: 4,
                                             ),
-                                            const SizedBox(width: 12),
-                                            Expanded(
+                                            child: Checkbox(
+                                              value: daChon,
+                                              onChanged: (_) =>
+                                                  _chuyenChonSoSanh(don.maDon),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                      Expanded(
+                                        child: Card(
+                                          child: InkWell(
+                                            borderRadius: BorderRadius.circular(
+                                              GiaoDienChung.boGocVua,
+                                            ),
+                                            onTap: () {
+                                              if (_cheDoSoSanh.value) {
+                                                _chuyenChonSoSanh(don.maDon);
+                                                return;
+                                              }
+                                              ChuyenTrang.moManHinh(
+                                                context,
+                                                ManHinhXemCvUngVien(
+                                                  donUngTuyen: don,
+                                                ),
+                                              );
+                                            },
+                                            child: Padding(
+                                              padding: const EdgeInsets.all(14),
                                               child: Column(
                                                 crossAxisAlignment:
                                                     CrossAxisAlignment.start,
                                                 children: [
+                                                  Row(
+                                                    children: [
+                                                      AnhDaiDienWidget(
+                                                        ten: don.tenUngVien,
+                                                        duongDanUrl:
+                                                            don.anhUngVienUrl,
+                                                        banKinh: 23,
+                                                      ),
+                                                      const SizedBox(width: 12),
+                                                      Expanded(
+                                                        child: Column(
+                                                          crossAxisAlignment:
+                                                              CrossAxisAlignment
+                                                                  .start,
+                                                          children: [
+                                                            Text(
+                                                              don.tenUngVien,
+                                                              style:
+                                                                  const TextStyle(
+                                                                    fontSize:
+                                                                        15.5,
+                                                                    fontWeight:
+                                                                        FontWeight
+                                                                            .w700,
+                                                                  ),
+                                                            ),
+                                                            Text(
+                                                              don.tieuDeViecLam,
+                                                              maxLines: 1,
+                                                              overflow:
+                                                                  TextOverflow
+                                                                      .ellipsis,
+                                                              style: const TextStyle(
+                                                                fontSize: 13.5,
+                                                                color:
+                                                                    GiaoDienChung
+                                                                        .mauChinh,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w600,
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                      taoNhanTrangThaiDon(
+                                                        don.trangThai,
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  const SizedBox(height: 10),
+                                                  Wrap(
+                                                    spacing: 6,
+                                                    runSpacing: 6,
+                                                    crossAxisAlignment:
+                                                        WrapCrossAlignment
+                                                            .center,
+                                                    children: [
+                                                      if (viec != null &&
+                                                          viec
+                                                              .kyNangYeuCau
+                                                              .isNotEmpty)
+                                                        HuyHieuPhuHop(
+                                                          phanTram: phanTramKn,
+                                                        ),
+                                                      if (soDonKhac > 0)
+                                                        NhanTrangThai(
+                                                          nhan:
+                                                              'Đã nộp $soDonKhac tin khác',
+                                                          mauChu:
+                                                              GiaoDienChung.mauCanhBaoTheoTheme(
+                                                                context,
+                                                              ),
+                                                          mauNen:
+                                                              GiaoDienChung.mauCanhBaoNenTheoTheme(
+                                                                context,
+                                                              ),
+                                                        ),
+                                                      if (don.diemDanhGiaTrungBinh >
+                                                          0)
+                                                        Container(
+                                                          padding:
+                                                              const EdgeInsets.symmetric(
+                                                                horizontal: 8,
+                                                                vertical: 4,
+                                                              ),
+                                                          decoration: BoxDecoration(
+                                                            color: GiaoDienChung
+                                                                .mauCanhBaoNen,
+                                                            borderRadius:
+                                                                BorderRadius.circular(
+                                                                  12,
+                                                                ),
+                                                          ),
+                                                          child: Row(
+                                                            mainAxisSize:
+                                                                MainAxisSize
+                                                                    .min,
+                                                            children: [
+                                                              const Icon(
+                                                                Icons.star,
+                                                                size: 13,
+                                                                color: GiaoDienChung
+                                                                    .mauCanhBao,
+                                                              ),
+                                                              const SizedBox(
+                                                                width: 3,
+                                                              ),
+                                                              Text(
+                                                                don.diemDanhGiaTrungBinh
+                                                                    .toStringAsFixed(
+                                                                      1,
+                                                                    ),
+                                                                style: const TextStyle(
+                                                                  fontSize:
+                                                                      11.5,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w700,
+                                                                  color: GiaoDienChung
+                                                                      .mauCanhBao,
+                                                                ),
+                                                              ),
+                                                            ],
+                                                          ),
+                                                        ),
+                                                      if (don.trangThai ==
+                                                              TrangThaiDon
+                                                                  .phongVan &&
+                                                          don.phanHoiPhongVan !=
+                                                              PhanHoiPhongVan
+                                                                  .chuaPhanHoi)
+                                                        NhanTrangThai(
+                                                          nhan: don
+                                                              .phanHoiPhongVan
+                                                              .tenHienThi,
+                                                          mauChu:
+                                                              don.phanHoiPhongVan ==
+                                                                  PhanHoiPhongVan
+                                                                      .xacNhanThamGia
+                                                              ? GiaoDienChung.mauThanhCongTheoTheme(
+                                                                  context,
+                                                                )
+                                                              : GiaoDienChung.mauCanhBaoTheoTheme(
+                                                                  context,
+                                                                ),
+                                                          mauNen:
+                                                              don.phanHoiPhongVan ==
+                                                                  PhanHoiPhongVan
+                                                                      .xacNhanThamGia
+                                                              ? GiaoDienChung.mauThanhCongNenTheoTheme(
+                                                                  context,
+                                                                )
+                                                              : GiaoDienChung.mauCanhBaoNenTheoTheme(
+                                                                  context,
+                                                                ),
+                                                        ),
+                                                    ],
+                                                  ),
+                                                  const SizedBox(height: 8),
                                                   Text(
-                                                    don.tenUngVien,
-                                                    style: const TextStyle(
-                                                      fontSize: 15.5,
-                                                      fontWeight:
-                                                          FontWeight.w700,
+                                                    'CV đính kèm: ${don.tenCv} • ${DinhDang.dinhDangNgay(don.ngayNop)}',
+                                                    style: TextStyle(
+                                                      fontSize: 12.5,
+                                                      color:
+                                                          GiaoDienChung.mauChuPhuTheoTheme(
+                                                            context,
+                                                          ),
                                                     ),
                                                   ),
-                                                  Text(
-                                                    don.tieuDeViecLam,
-                                                    maxLines: 1,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                    style: const TextStyle(
-                                                      fontSize: 13.5,
-                                                      color: GiaoDienChung
-                                                          .mauChinh,
-                                                      fontWeight:
-                                                          FontWeight.w600,
+                                                  if (don
+                                                      .kyNangUngVien
+                                                      .isNotEmpty) ...[
+                                                    const SizedBox(height: 8),
+                                                    Wrap(
+                                                      spacing: 6,
+                                                      runSpacing: 4,
+                                                      children: don
+                                                          .kyNangUngVien
+                                                          .take(4)
+                                                          .map(
+                                                            (kn) => Container(
+                                                              padding:
+                                                                  const EdgeInsets.symmetric(
+                                                                    horizontal:
+                                                                        8,
+                                                                    vertical: 3,
+                                                                  ),
+                                                              decoration: BoxDecoration(
+                                                                color:
+                                                                    GiaoDienChung.mauNenChipTheoTheme(
+                                                                      context,
+                                                                    ),
+                                                                borderRadius:
+                                                                    BorderRadius.circular(
+                                                                      8,
+                                                                    ),
+                                                              ),
+                                                              child: Text(
+                                                                kn,
+                                                                style:
+                                                                    const TextStyle(
+                                                                      fontSize:
+                                                                          11.5,
+                                                                    ),
+                                                              ),
+                                                            ),
+                                                          )
+                                                          .toList(),
+                                                    ),
+                                                  ],
+                                                  const SizedBox(height: 8),
+                                                  Align(
+                                                    alignment:
+                                                        Alignment.centerRight,
+                                                    child: Text(
+                                                      'Chạm để xem CV và xử lý  ›',
+                                                      style: TextStyle(
+                                                        fontSize: 12.5,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                        color:
+                                                            GiaoDienChung.mauChinhTheoTheme(
+                                                              context,
+                                                            ),
+                                                      ),
                                                     ),
                                                   ),
                                                 ],
                                               ),
                                             ),
-                                            taoNhanTrangThaiDon(don.trangThai),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 10),
-                                        Wrap(
-                                          spacing: 6,
-                                          runSpacing: 6,
-                                          crossAxisAlignment:
-                                              WrapCrossAlignment.center,
-                                          children: [
-                                            if (viec != null &&
-                                                viec.kyNangYeuCau.isNotEmpty)
-                                              HuyHieuPhuHop(
-                                                phanTram: phanTramKn,
-                                              ),
-                                            if (don.diemDanhGiaTrungBinh > 0)
-                                              Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      horizontal: 8,
-                                                      vertical: 4,
-                                                    ),
-                                                decoration: BoxDecoration(
-                                                  color: GiaoDienChung
-                                                      .mauCanhBaoNen,
-                                                  borderRadius:
-                                                      BorderRadius.circular(12),
-                                                ),
-                                                child: Row(
-                                                  mainAxisSize:
-                                                      MainAxisSize.min,
-                                                  children: [
-                                                    const Icon(
-                                                      Icons.star,
-                                                      size: 13,
-                                                      color: GiaoDienChung
-                                                          .mauCanhBao,
-                                                    ),
-                                                    const SizedBox(width: 3),
-                                                    Text(
-                                                      don.diemDanhGiaTrungBinh
-                                                          .toStringAsFixed(1),
-                                                      style: const TextStyle(
-                                                        fontSize: 11.5,
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                        color: GiaoDienChung
-                                                            .mauCanhBao,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                            if (don.trangThai ==
-                                                    TrangThaiDon.phongVan &&
-                                                don.phanHoiPhongVan !=
-                                                    PhanHoiPhongVan.chuaPhanHoi)
-                                              NhanTrangThai(
-                                                nhan: don
-                                                    .phanHoiPhongVan
-                                                    .tenHienThi,
-                                                mauChu:
-                                                    don.phanHoiPhongVan ==
-                                                        PhanHoiPhongVan
-                                                            .xacNhanThamGia
-                                                    ? GiaoDienChung
-                                                          .mauThanhCongTheoTheme(
-                                                        context,
-                                                      )
-                                                    : GiaoDienChung
-                                                          .mauCanhBaoTheoTheme(
-                                                        context,
-                                                      ),
-                                                mauNen:
-                                                    don.phanHoiPhongVan ==
-                                                        PhanHoiPhongVan
-                                                            .xacNhanThamGia
-                                                    ? GiaoDienChung
-                                                          .mauThanhCongNenTheoTheme(
-                                                        context,
-                                                      )
-                                                    : GiaoDienChung
-                                                          .mauCanhBaoNenTheoTheme(
-                                                        context,
-                                                      ),
-                                              ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 8),
-                                        Text(
-                                          'CV đính kèm: ${don.tenCv} • ${DinhDang.dinhDangNgay(don.ngayNop)}',
-                                          style: TextStyle(
-                                            fontSize: 12.5,
-                                            color:
-                                                GiaoDienChung.mauChuPhuTheoTheme(
-                                                  context,
-                                                ),
                                           ),
                                         ),
-                                        if (don.kyNangUngVien.isNotEmpty) ...[
-                                          const SizedBox(height: 8),
-                                          Wrap(
-                                            spacing: 6,
-                                            runSpacing: 4,
-                                            children: don.kyNangUngVien
-                                                .take(4)
-                                                .map(
-                                                  (kn) => Container(
-                                                    padding:
-                                                        const EdgeInsets.symmetric(
-                                                          horizontal: 8,
-                                                          vertical: 3,
-                                                        ),
-                                                    decoration: BoxDecoration(
-                                                      color: GiaoDienChung
-                                                          .mauNenChipTheoTheme(
-                                                        context,
-                                                      ),
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            8,
-                                                          ),
-                                                    ),
-                                                    child: Text(
-                                                      kn,
-                                                      style: const TextStyle(
-                                                        fontSize: 11.5,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                )
-                                                .toList(),
-                                          ),
-                                        ],
-                                        const SizedBox(height: 8),
-                                        Align(
-                                          alignment: Alignment.centerRight,
-                                          child: Text(
-                                            'Chạm để xem CV và xử lý  ›',
-                                            style: TextStyle(
-                                              fontSize: 12.5,
-                                              fontWeight: FontWeight.w600,
-                                              color: GiaoDienChung
-                                                  .mauChinhTheoTheme(context),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
+                                      ),
+                                    ],
                                   ),
-                                ),
-                              ),
-                            );
-                          },
-                        );
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                      );
                     },
                   );
                 },
@@ -550,6 +776,230 @@ class _ManHinhQuanLyUngVienState extends State<ManHinhQuanLyUngVien> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class BangSoSanhUngVienSheet extends StatelessWidget {
+  final List<DonUngTuyen> danhSach;
+  final Map<String, ViecLam> banDoViec;
+  final Map<String, List<DonUngTuyen>> banDoDonKhac;
+  final int Function(DonUngTuyen don, ViecLam? viec) tinhPhanTramKyNang;
+  final ValueChanged<DonUngTuyen> khiXemCv;
+
+  const BangSoSanhUngVienSheet({
+    super.key,
+    required this.danhSach,
+    required this.banDoViec,
+    required this.banDoDonKhac,
+    required this.tinhPhanTramKyNang,
+    required this.khiXemCv,
+  });
+
+  DataRow _dongSoSanh(
+    BuildContext context,
+    String tieuChi,
+    String Function(DonUngTuyen) layGiaTri, {
+    bool noiBat = false,
+  }) {
+    return DataRow(
+      cells: [
+        DataCell(
+          Text(tieuChi, style: const TextStyle(fontWeight: FontWeight.w600)),
+        ),
+        ...danhSach.map(
+          (d) => DataCell(
+            SizedBox(
+              width: 150,
+              child: Text(
+                layGiaTri(d),
+                maxLines: 4,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontWeight: noiBat ? FontWeight.w700 : FontWeight.w500,
+                  color: noiBat
+                      ? GiaoDienChung.mauNhanTheoTheme(context)
+                      : null,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DraggableScrollableSheet(
+      initialChildSize: 0.78,
+      minChildSize: 0.5,
+      maxChildSize: 0.94,
+      expand: false,
+      builder: (context, scrollCtrl) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'So sánh ${danhSach.length} ứng viên',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.maybePop(context),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: SingleChildScrollView(
+                  controller: scrollCtrl,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: DataTable(
+                      headingRowHeight: 74,
+                      dataRowMinHeight: 48,
+                      dataRowMaxHeight: 112,
+                      columnSpacing: 18,
+                      columns: [
+                        const DataColumn(
+                          label: Text(
+                            'Tiêu chí',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        ...danhSach.map(
+                          (d) => DataColumn(
+                            label: SizedBox(
+                              width: 150,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    d.tenUngVien,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      color: GiaoDienChung.mauChinhTheoTheme(
+                                        context,
+                                      ),
+                                    ),
+                                  ),
+                                  Text(
+                                    d.tieuDeViecLam,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 11.5),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                      rows: [
+                        _dongSoSanh(
+                          context,
+                          'Trạng thái',
+                          (d) => d.trangThai.tenHienThi,
+                          noiBat: true,
+                        ),
+                        _dongSoSanh(
+                          context,
+                          'Khớp kỹ năng',
+                          (d) {
+                            ViecLam? v = banDoViec[d.maViecLam];
+                            if (v == null || v.kyNangYeuCau.isEmpty) {
+                              return 'Không yêu cầu';
+                            }
+                            return '${tinhPhanTramKyNang(d, v)}%';
+                          },
+                          noiBat: true,
+                        ),
+                        _dongSoSanh(
+                          context,
+                          'Điểm HR',
+                          (d) => d.diemDanhGiaTrungBinh > 0
+                              ? '${d.diemDanhGiaTrungBinh.toStringAsFixed(1)}/5'
+                              : 'Chưa chấm',
+                          noiBat: true,
+                        ),
+                        _dongSoSanh(
+                          context,
+                          'Kỹ năng',
+                          (d) => d.kyNangUngVien.isEmpty
+                              ? 'Chưa cập nhật'
+                              : d.kyNangUngVien.take(5).join(', '),
+                        ),
+                        _dongSoSanh(
+                          context,
+                          'Kinh nghiệm',
+                          (d) => d.kinhNghiemUngVien.trim().isEmpty
+                              ? 'Chưa cập nhật'
+                              : d.kinhNghiemUngVien.trim(),
+                        ),
+                        _dongSoSanh(
+                          context,
+                          'Học vấn',
+                          (d) => d.hocVanUngVien.trim().isEmpty
+                              ? 'Chưa cập nhật'
+                              : d.hocVanUngVien.trim(),
+                        ),
+                        _dongSoSanh(
+                          context,
+                          'Lịch phỏng vấn',
+                          (d) => d.ngayPhongVan == null
+                              ? 'Chưa đặt lịch'
+                              : DinhDang.dinhDangNgayGio(d.ngayPhongVan),
+                        ),
+                        _dongSoSanh(
+                          context,
+                          'Ngày nộp',
+                          (d) => DinhDang.dinhDangNgay(d.ngayNop),
+                        ),
+                        _dongSoSanh(
+                          context,
+                          'Đơn khác cùng UV',
+                          (d) {
+                            int soDon = banDoDonKhac[d.maDon]?.length ?? 0;
+                            return soDon == 0 ? 'Không' : '$soDon đơn khác';
+                          },
+                        ),
+                        DataRow(
+                          cells: [
+                            const DataCell(Text('Hành động')),
+                            ...danhSach.map(
+                              (d) => DataCell(
+                                TextButton(
+                                  onPressed: () => khiXemCv(d),
+                                  child: const Text('Xem CV'),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

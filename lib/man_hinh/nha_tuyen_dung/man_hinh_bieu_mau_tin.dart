@@ -566,10 +566,13 @@ class _ManHinhBieuMauViecLamState extends State<ManHinhBieuMauViecLam> {
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                          ),
                           onPressed: _chonHanNop,
-                          icon: const Icon(Icons.calendar_today, size: 17),
+                          icon: const Icon(Icons.calendar_today, size: 16),
                           label: Text(
-                            'Hạn: ${DinhDang.dinhDangNgay(_hanNop)}',
+                            DinhDang.dinhDangNgay(_hanNop),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -577,8 +580,14 @@ class _ManHinhBieuMauViecLamState extends State<ManHinhBieuMauViecLam> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                          ),
                           onPressed: _chonViTriBanDo,
-                          icon: const Icon(Icons.location_on_outlined, size: 18),
+                          icon: const Icon(
+                            Icons.location_on_outlined,
+                            size: 17,
+                          ),
                           label: const Text(
                             'Ghim bản đồ',
                             overflow: TextOverflow.ellipsis,

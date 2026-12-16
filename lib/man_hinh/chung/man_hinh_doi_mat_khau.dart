@@ -79,15 +79,27 @@ class _ManHinhDoiMatKhauState extends State<ManHinhDoiMatKhau> {
                             setState(() => _anMatKhau = !_anMatKhau),
                       ),
                     ),
-                    validator: (v) =>
-                        KiemTraDuLieu.kiemTraBatBuoc(v, 'mật khẩu hiện tại'),
+                    validator: (v) => KiemTraDuLieu.kiemTraBatBuoc(
+                      v,
+                      'mật khẩu hiện tại',
+                      toiDa: 128,
+                    ),
                   ),
                   const SizedBox(height: 14),
                   TextFormField(
                     controller: _matKhauMoi,
                     obscureText: _anMatKhau,
                     decoration: const InputDecoration(labelText: 'Mật khẩu mới'),
-                    validator: KiemTraDuLieu.kiemTraMatKhau,
+                    validator: (v) {
+                      String? loi = KiemTraDuLieu.kiemTraMatKhau(v);
+                      if (loi != null) {
+                        return loi;
+                      }
+                      if (v == _matKhauCu.text) {
+                        return 'Mật khẩu mới phải khác mật khẩu hiện tại';
+                      }
+                      return null;
+                    },
                   ),
                   const SizedBox(height: 14),
                   TextFormField(

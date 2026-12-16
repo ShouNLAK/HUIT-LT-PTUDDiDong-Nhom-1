@@ -461,6 +461,13 @@ class _ManHinhTimKiemState extends State<ManHinhTimKiem> {
             initialData: DieuKhienViecLam.instance.danhSachViecDaTai,
             stream: DieuKhienViecLam.instance.luongTatCaViecLam(),
             builder: (context, viecSnap) {
+              if (viecSnap.hasError && !viecSnap.hasData) {
+                return const KhungTrong(
+                  tieuDe: 'Không tải được việc làm',
+                  moTa: 'Vui lòng kiểm tra kết nối mạng hoặc thử lại sau.',
+                  bieuTuong: Icons.cloud_off_outlined,
+                );
+              }
               return ListenableBuilder(
                 listenable: Listenable.merge([
                   _tuKhoaLoc,

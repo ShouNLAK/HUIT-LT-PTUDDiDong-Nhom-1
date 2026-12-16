@@ -4,6 +4,7 @@ import '../../dieu_khien/dieu_khien_thong_bao.dart';
 import '../../dieu_khien/dieu_khien_viec_lam.dart';
 import '../../dieu_khien/dieu_khien_xac_thuc.dart';
 import '../../mo_hinh/viec_lam.dart';
+import '../../thanh_phan/khung_trong.dart';
 import '../../thanh_phan/thanh_menu_chinh.dart';
 import '../../tien_ich/chuyen_trang.dart';
 import '../../tien_ich/giao_dien_chung.dart';
@@ -64,9 +65,28 @@ class _KhungChinhUngVienState extends State<KhungChinhUngVien> {
   }
 
   Future<void> _moBanDoViecLam() async {
-    List<ViecLam> danhSach = await DieuKhienViecLam.instance
-        .luongTatCaViecLam()
-        .first;
+    List<ViecLam> danhSach;
+    List<ViecLam>? daTai = DieuKhienViecLam.instance.danhSachViecDaTai;
+    if (daTai != null) {
+      danhSach = daTai;
+    } else {
+      try {
+        danhSach = await DieuKhienViecLam.instance
+            .luongTatCaViecLam()
+            .first
+            .timeout(const Duration(seconds: 8));
+      } catch (_) {
+        if (!mounted) {
+          return;
+        }
+        ThongBaoSnackbar.hienThi(
+          context,
+          'Chưa thể tải dữ liệu bản đồ việc làm. Vui lòng thử lại.',
+          laLoi: true,
+        );
+        return;
+      }
+    }
     if (!mounted) {
       return;
     }

@@ -121,13 +121,19 @@ class DinhDang {
   }
 
   static String layChuCaiDau(String ten) {
-    List<String> phan = ten.trim().split(RegExp(r'\s+'));
-    if (phan.isEmpty || phan.first.isEmpty) {
+    List<String> phan = ten
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((e) => e.isNotEmpty)
+        .toList();
+    if (phan.isEmpty) {
       return 'J';
     }
+    String dau = String.fromCharCode(phan.first.runes.first);
     if (phan.length == 1) {
-      return phan.first[0].toUpperCase();
+      return dau.toUpperCase();
     }
-    return (phan.first[0] + phan.last[0]).toUpperCase();
+    String cuoi = String.fromCharCode(phan.last.runes.first);
+    return (dau + cuoi).toUpperCase();
   }
 }

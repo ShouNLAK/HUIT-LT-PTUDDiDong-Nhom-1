@@ -852,6 +852,12 @@ class DieuKhienXacThuc {
           .collection('cv_ung_vien')
           .doc(maCv);
       DocumentSnapshot<Map<String, dynamic>> doc = await ref.get();
+      if (!doc.exists || doc.data() == null) {
+        return 'CV không còn tồn tại.';
+      }
+      if ((doc.data()!['maUngVien'] ?? '').toString() != uid) {
+        return 'Bạn không có quyền xóa CV này.';
+      }
       String duongDanTaiXuong = (doc.data()?['duongDanTaiXuong'] ?? '')
           .toString();
       await ref.delete();

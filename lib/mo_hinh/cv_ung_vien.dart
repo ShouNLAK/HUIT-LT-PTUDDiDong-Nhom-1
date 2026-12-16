@@ -78,12 +78,20 @@ class CvUngVien {
       tenTep: (duLieu['tenTep'] ?? '').toString(),
       duongDanNoiBo: (duLieu['duongDanNoiBo'] ?? '').toString(),
       duongDanTaiXuong: (duLieu['duongDanTaiXuong'] ?? '').toString(),
-      kichThuocByte: (duLieu['kichThuocByte'] is num)
-          ? (duLieu['kichThuocByte'] as num).toInt()
-          : 0,
+      kichThuocByte: _docKichThuocAnToan(duLieu['kichThuocByte']),
       laMacDinh: duLieu['laMacDinh'] == true,
       ngayTaiLen: DinhDang.docNgayAnToan(duLieu['ngayTaiLen']),
     );
+  }
+
+  static int _docKichThuocAnToan(dynamic giaTri) {
+    int? so = giaTri is num
+        ? giaTri.toInt()
+        : int.tryParse(giaTri?.toString() ?? '');
+    if (so == null || so < 0) {
+      return 0;
+    }
+    return so;
   }
 }
 

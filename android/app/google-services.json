@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "33553226121-b88u0u7nvu8bm662gmieduarkg57kde2.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.huit_lt_ptuddidong_nhom_1",
+            "certificate_hash": "8a4a737a12a3ce2ce8f707bec4391d82aac9d599"
+          }
+        },
+        {
           "client_id": "33553226121-9mfrc68i5fsqpiksse4o2f17ec9a7khd.apps.googleusercontent.com",
           "client_type": 3
         }

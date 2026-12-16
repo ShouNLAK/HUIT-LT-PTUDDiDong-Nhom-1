@@ -113,9 +113,16 @@ class _ManHinhKhamPhaState extends State<ManHinhKhamPha> {
             viecSnap.connectionState == ConnectionState.waiting) {
           return const DanhSachXuongViecLam();
         }
+        if (viecSnap.hasError && !viecSnap.hasData) {
+          return const KhungTrong(
+            tieuDe: 'Không tải được danh sách việc làm',
+            moTa: 'Vui lòng kiểm tra kết nối mạng hoặc thử lại sau.',
+            bieuTuong: Icons.cloud_off_outlined,
+          );
+        }
         return ValueListenableBuilder<int>(
           valueListenable: DieuKhienXacThuc.boDemCapNhatHoSo,
-          builder: (context, _, _) {
+          builder: (context, capNhat, child) {
             HoSoUngVien? hoSo = DieuKhienXacThuc.instance.hoSoUngVienHienTai;
             List<ViecLam> tatCaViec = viecSnap.data ?? [];
             List<ViecLam> viecDangMo = tatCaViec
@@ -161,11 +168,15 @@ class _ManHinhKhamPhaState extends State<ManHinhKhamPha> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'Phù hợp với hồ sơ của bạn',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
+                        const Expanded(
+                          child: Text(
+                            'Phù hợp với hồ sơ của bạn',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                         TextButton(

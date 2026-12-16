@@ -111,6 +111,14 @@ class ManHinhTongQuanNhaTuyenDung extends StatelessWidget {
           ),
           stream: DieuKhienUngTuyen.instance.luongDonCuaNhaTuyenDung(maNtd),
           builder: (context, donSnap) {
+            if ((viecSnap.hasError && !viecSnap.hasData) ||
+                (donSnap.hasError && !donSnap.hasData)) {
+              return const KhungTrong(
+                tieuDe: 'Không tải được dữ liệu tổng quan',
+                moTa: 'Vui lòng kiểm tra kết nối mạng hoặc thử lại sau.',
+                bieuTuong: Icons.cloud_off_outlined,
+              );
+            }
             List<DonUngTuyen> danhSachDon = donSnap.data ?? [];
             int choDuyet = danhSachDon
                 .where((d) => d.trangThai == TrangThaiDon.daNop)

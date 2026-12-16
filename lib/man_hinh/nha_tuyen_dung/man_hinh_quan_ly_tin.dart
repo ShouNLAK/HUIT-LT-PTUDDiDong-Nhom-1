@@ -202,6 +202,13 @@ class _ManHinhQuanLyTinState extends State<ManHinhQuanLyTin> {
                   snapshot.connectionState == ConnectionState.waiting) {
                 return const Center(child: CircularProgressIndicator());
               }
+              if (snapshot.hasError && !snapshot.hasData) {
+                return const KhungTrong(
+                  tieuDe: 'Không tải được danh sách tin',
+                  moTa: 'Vui lòng kiểm tra kết nối mạng hoặc thử lại sau.',
+                  bieuTuong: Icons.cloud_off_outlined,
+                );
+              }
               List<ViecLam> tatCa = snapshot.data ?? [];
               return ListenableBuilder(
                 listenable: Listenable.merge([_timKiem, _boLocTrangThai]),
@@ -318,17 +325,21 @@ class _ManHinhQuanLyTinState extends State<ManHinhQuanLyTin> {
                                       mainAxisAlignment:
                                           MainAxisAlignment.spaceBetween,
                                       children: [
-                                        Text(
-                                          '${viec.soLuongUngVien} ứng viên • Hạn: ${DinhDang.dinhDangNgay(viec.hanNop)}',
-                                          style: TextStyle(
-                                            fontSize: 12.5,
-                                            fontWeight: FontWeight.w600,
-                                            color: GiaoDienChung
-                                                .mauChinhTheoTheme(context),
+                                        Expanded(
+                                          child: Text(
+                                            '${viec.soLuongUngVien} ứng viên • Hạn: ${DinhDang.dinhDangNgay(viec.hanNop)}',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: GiaoDienChung
+                                                  .mauChinhTheoTheme(context),
+                                            ),
                                           ),
                                         ),
                                         PopupMenuButton<String>(
-                                          onSelected: (lenh) {
+                                          onSelected: (lenh) async {
                                             if (lenh == 'sua') {
                                               ChuyenTrang.moManHinh(
                                                 context,
@@ -345,17 +356,33 @@ class _ManHinhQuanLyTinState extends State<ManHinhQuanLyTin> {
                                                 ),
                                               );
                                             } else if (lenh == 'trang_thai') {
-                                              DieuKhienViecLam.instance
-                                                  .doiTrangThaiViecLam(
-                                                    viec.maViecLam,
-                                                    viec.trangThai ==
+                                              TrangThaiViecLam moi =
+                                                  viec.trangThai ==
+                                                          TrangThaiViecLam
+                                                              .dangMo
+                                                      ? TrangThaiViecLam.daDong
+                                                      : TrangThaiViecLam.dangMo;
+                                              String? loi =
+                                                  await DieuKhienViecLam
+                                                      .instance
+                                                      .doiTrangThaiViecLam(
+                                                        viec.maViecLam,
+                                                        moi,
+                                                      );
+                                              if (!context.mounted) {
+                                                return;
+                                              }
+                                              ThongBaoSnackbar.hienThi(
+                                                context,
+                                                loi ??
+                                                    (moi ==
                                                             TrangThaiViecLam
-                                                                .dangMo
-                                                        ? TrangThaiViecLam
-                                                              .daDong
-                                                        : TrangThaiViecLam
-                                                              .dangMo,
-                                                  );
+                                                                .daDong
+                                                        ? 'Đã đóng tuyển dụng.'
+                                                        : 'Đã mở lại tuyển dụng.'),
+                                                laLoi: loi != null,
+                                                laThanhCong: loi == null,
+                                              );
                                             } else if (lenh == 'xoa') {
                                               _xacNhanXoaTin(viec);
                                             }

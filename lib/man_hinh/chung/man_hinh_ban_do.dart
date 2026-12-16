@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import '../../dich_vu/dich_vu_ban_do.dart';
 import '../../mo_hinh/viec_lam.dart';
 import '../../thanh_phan/chon_tinh_thanh_sheet.dart';
+import '../../thanh_phan/huy_hieu_thoi_tiet.dart';
 import '../../thanh_phan/khung_trong.dart';
 import '../../tien_ich/giao_dien_chung.dart';
 import '../../tien_ich/hang_so.dart';
@@ -362,34 +363,47 @@ class _ManHinhBanDoViecLamState extends State<ManHinhBanDoViecLam> {
           Positioned(
             top: 12,
             left: 16,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-              decoration: GiaoDienChung.khungTheTheoTheme(
-                context,
-                mauNenThe: GiaoDienChung.mauBeMatTheoTheme(
-                  context,
-                ).withValues(alpha: 0.95),
-                doBongNhe: true,
-              ).copyWith(borderRadius: BorderRadius.circular(20)),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.explore_outlined,
-                    size: 16,
-                    color: GiaoDienChung.mauChinhTheoTheme(context),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 7,
                   ),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Đang hiển thị ${widget.danhSachViecLam.length} việc làm',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: GiaoDienChung.mauChuChinhTheoTheme(context),
-                    ),
+                  decoration: GiaoDienChung.khungTheTheoTheme(
+                    context,
+                    mauNenThe: GiaoDienChung.mauBeMatTheoTheme(
+                      context,
+                    ).withValues(alpha: 0.95),
+                    doBongNhe: true,
+                  ).copyWith(borderRadius: BorderRadius.circular(20)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.explore_outlined,
+                        size: 16,
+                        color: GiaoDienChung.mauChinhTheoTheme(context),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Đang hiển thị ${widget.danhSachViecLam.length} việc làm',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: GiaoDienChung.mauChuChinhTheoTheme(context),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 8),
+                HuyHieuThoiTiet(
+                  viDo: _viecDangChon?.viDo ?? tamBanDo.latitude,
+                  kinhDo: _viecDangChon?.kinhDo ?? tamBanDo.longitude,
+                ),
+              ],
             ),
           ),
           Positioned(
@@ -406,68 +420,71 @@ class _ManHinhBanDoViecLamState extends State<ManHinhBanDoViecLam> {
               left: 14,
               right: 14,
               bottom: 16,
-              child: _nhomDangChon.length > 1
-                  ? Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 5,
-                          ),
-                          decoration: GiaoDienChung.khungTheTheoTheme(
-                            context,
-                            mauNenThe: GiaoDienChung.mauChinh,
-                          ).copyWith(borderRadius: BorderRadius.circular(20)),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.layers_outlined,
-                                size: 15,
-                                color: Colors.white,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                'Cùng khu vực (${_nhomDangChon.length} việc làm) • Vuốt để xem',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
+              child: SafeArea(
+                top: false,
+                child: _nhomDangChon.length > 1
+                    ? Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 5,
+                            ),
+                            decoration: GiaoDienChung.khungTheTheoTheme(
+                              context,
+                              mauNenThe: GiaoDienChung.mauChinh,
+                            ).copyWith(borderRadius: BorderRadius.circular(20)),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.layers_outlined,
+                                  size: 15,
                                   color: Colors.white,
                                 ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        SizedBox(
-                          height: 174,
-                          child: PageView.builder(
-                            controller: _boChuyenTrang,
-                            itemCount: _nhomDangChon.length,
-                            onPageChanged: (index) {
-                              setState(() {
-                                _viecDangChon = _nhomDangChon[index];
-                              });
-                            },
-                            itemBuilder: (context, index) {
-                              return Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 2,
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Cùng khu vực (${_nhomDangChon.length} việc làm) • Vuốt để xem',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
                                 ),
-                                child: _taoTheViecBanDo(
-                                  context,
-                                  _nhomDangChon[index],
-                                  chiSoNhom:
-                                      '${index + 1}/${_nhomDangChon.length}',
-                                ),
-                              );
-                            },
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
-                    )
-                  : _taoTheViecBanDo(context, _viecDangChon!),
+                          SizedBox(
+                            height: 174,
+                            child: PageView.builder(
+                              controller: _boChuyenTrang,
+                              itemCount: _nhomDangChon.length,
+                              onPageChanged: (index) {
+                                setState(() {
+                                  _viecDangChon = _nhomDangChon[index];
+                                });
+                              },
+                              itemBuilder: (context, index) {
+                                return Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 2,
+                                  ),
+                                  child: _taoTheViecBanDo(
+                                    context,
+                                    _nhomDangChon[index],
+                                    chiSoNhom:
+                                        '${index + 1}/${_nhomDangChon.length}',
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                      )
+                    : _taoTheViecBanDo(context, _viecDangChon!),
+              ),
             ),
         ],
       ),

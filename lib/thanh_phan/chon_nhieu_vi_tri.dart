@@ -22,7 +22,7 @@ class ChonNhieuViTri extends StatelessWidget {
       danhSachDaChon: danhSachDaChon,
       khiThayDoi: khiThayDoi,
       soHienThiKhiThuGon: 6,
-      goiYNhanThem: 'Thêm vị trí khác (vd: Chuyên viên Cloud)',
+      goiYNhanThem: 'Thêm vị trí khác...',
       goiYTimKiem: 'Tìm vị trí việc làm...',
       nhanDonVi: 'vị trí',
       toiDaMuc: 30,

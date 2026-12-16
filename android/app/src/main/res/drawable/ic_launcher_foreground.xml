@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Briefcase body -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M34,42 L74,42 C77.31,42 80,44.69 80,48 L80,70 C80,73.31 77.31,76 74,76 L34,76 C30.69,76 28,73.31 28,70 L28,48 C28,44.69 30.69,42 34,42 Z"/>
+    <!-- Briefcase handle -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="4.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M44,42 L44,36 C44,33.79 45.79,32 48,32 L60,32 C62.21,32 64,33.79 64,36 L64,42"/>
+    <!-- Center fold line -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF1D4ED8"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M28,55 L80,55"/>
+    <!-- Clasp accent -->
+    <path
+        android:fillColor="#FF0EA5E9"
+        android:pathData="M49,51 L59,51 C60.1,51 61,51.9 61,53 L61,59 C61,60.1 60.1,61 59,61 L49,61 C47.9,61 47,60.1 47,59 L47,53 C47,51.9 47.9,51 49,51 Z"/>
+</vector>

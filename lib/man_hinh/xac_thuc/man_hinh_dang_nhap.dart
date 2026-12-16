@@ -109,6 +109,7 @@ class _ManHinhDangNhapState extends State<ManHinhDangNhap> {
   }
 
   Future<void> _moHopThoaiQuenMatKhau() async {
+    FocusScope.of(context).unfocus();
     _KetQuaQuenMatKhau? ketQua = await showDialog<_KetQuaQuenMatKhau>(
       context: context,
       barrierDismissible: false,
@@ -212,7 +213,7 @@ class _ManHinhDangNhapState extends State<ManHinhDangNhap> {
                               child: _theChonVaiTro(
                                 vaiTro: VaiTroNguoiDung.ungVien,
                                 tieuDe: 'Ứng viên',
-                                moTa: 'Tìm việc & quản lý CV',
+                                moTa: 'Tìm việc & CV',
                                 bieuTuong: Icons.person_search_outlined,
                               ),
                             ),
@@ -221,7 +222,7 @@ class _ManHinhDangNhapState extends State<ManHinhDangNhap> {
                               child: _theChonVaiTro(
                                 vaiTro: VaiTroNguoiDung.nhaTuyenDung,
                                 tieuDe: 'Nhà tuyển dụng',
-                                moTa: 'Đăng tin & duyệt hồ sơ',
+                                moTa: 'Đăng tin & duyệt',
                                 bieuTuong: Icons.business_center_outlined,
                               ),
                             ),

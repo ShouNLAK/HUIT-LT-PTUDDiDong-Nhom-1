@@ -1190,6 +1190,14 @@ class _ManHinhXemCvToanManHinhState extends State<ManHinhXemCvToanManHinh> {
   }
 }
 
+Future<bool> hienThiHopThoaiCaiDatKhoaAi(BuildContext context) async {
+  bool? daLuu = await showDialog<bool>(
+    context: context,
+    builder: (_) => const _HopThoaiCaiDatKhoaAi(),
+  );
+  return daLuu == true;
+}
+
 class _HopThoaiCaiDatKhoaAi extends StatefulWidget {
   const _HopThoaiCaiDatKhoaAi();
 
@@ -1223,7 +1231,7 @@ class _HopThoaiCaiDatKhoaAiState extends State<_HopThoaiCaiDatKhoaAi> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Để trống và bấm Lưu nếu muốn dùng khóa mặc định của hệ thống. Nếu gặp lỗi giới hạn lượt gọi (429/403), hãy dán khóa từ Google AI Studio của bạn.',
+            'Chưa có khóa mặc định trong bản build (hoặc gặp lỗi 429/403)? Hãy dán khóa Google AI Studio để đọc & điền CV ngay. Khóa chỉ lưu tạm trong bộ nhớ phiên chạy, không lưu lên máy chủ.',
             style: TextStyle(fontSize: 12.5),
           ),
           const SizedBox(height: 12),

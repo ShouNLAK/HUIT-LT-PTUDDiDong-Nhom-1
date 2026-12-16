@@ -135,6 +135,13 @@ class ManHinhThongBao extends StatelessWidget {
               snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
+          if (snapshot.hasError && !snapshot.hasData) {
+            return const KhungTrong(
+              tieuDe: 'Không tải được thông báo',
+              moTa: 'Vui lòng kiểm tra kết nối mạng hoặc thử lại sau.',
+              bieuTuong: Icons.cloud_off_outlined,
+            );
+          }
           List<ThongBaoUngDung> danhSach = snapshot.data ?? [];
           if (danhSach.isEmpty) {
             return const KhungTrong(

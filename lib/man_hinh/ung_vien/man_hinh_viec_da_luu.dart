@@ -69,11 +69,15 @@ class _ManHinhViecDaLuuState extends State<ManHinhViecDaLuu> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'So sánh ${danhSachDaChon.length} việc làm',
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
+                    Expanded(
+                      child: Text(
+                        'So sánh ${danhSachDaChon.length} việc làm',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                     IconButton(
@@ -241,6 +245,14 @@ class _ManHinhViecDaLuuState extends State<ManHinhViecDaLuu> {
                 viecSnap.connectionState == ConnectionState.waiting &&
                 luuSnap.connectionState == ConnectionState.waiting) {
               return const DanhSachXuongViecLam();
+            }
+            if ((viecSnap.hasError && !viecSnap.hasData) ||
+                (luuSnap.hasError && !luuSnap.hasData)) {
+              return const KhungTrong(
+                tieuDe: 'Không tải được việc làm đã lưu',
+                moTa: 'Vui lòng kiểm tra kết nối mạng hoặc thử lại sau.',
+                bieuTuong: Icons.cloud_off_outlined,
+              );
             }
             List<ViecLam> danhSachDaLuu = (viecSnap.data ?? [])
                 .where((v) => tapDaLuu.contains(v.maViecLam))

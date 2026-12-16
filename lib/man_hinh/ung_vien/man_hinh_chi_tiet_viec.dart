@@ -11,6 +11,7 @@ import '../../mo_hinh/ho_so_ung_vien.dart';
 import '../../mo_hinh/viec_lam.dart';
 import '../../thanh_phan/danh_sach_rut_gon.dart';
 import '../../thanh_phan/huy_hieu_phu_hop.dart';
+import '../../thanh_phan/huy_hieu_thoi_tiet.dart';
 import '../../thanh_phan/khung_trong.dart';
 import '../../thanh_phan/nut_bam_xu_ly.dart';
 import '../../tien_ich/chuyen_trang.dart';
@@ -235,7 +236,7 @@ class _ManHinhChiTietViecLamState extends State<ManHinhChiTietViecLam> {
                       ),
                       ValueListenableBuilder<int>(
                         valueListenable: DieuKhienXacThuc.boDemCapNhatHoSo,
-                        builder: (context, _, _) {
+                        builder: (context, capNhat, child) {
                           HoSoUngVien? hoSo =
                               DieuKhienXacThuc.instance.hoSoUngVienHienTai;
                           if (hoSo == null) {
@@ -311,7 +312,7 @@ class _ManHinhChiTietViecLamState extends State<ManHinhChiTietViecLam> {
           ),
           ValueListenableBuilder<int>(
             valueListenable: DieuKhienXacThuc.boDemCapNhatHoSo,
-            builder: (context, _, _) {
+            builder: (context, capNhat, child) {
               HoSoUngVien? hoSo = DieuKhienXacThuc.instance.hoSoUngVienHienTai;
               if (hoSo == null) {
                 return const SizedBox.shrink();
@@ -342,7 +343,7 @@ class _ManHinhChiTietViecLamState extends State<ManHinhChiTietViecLam> {
                     const SizedBox(height: 10),
                     ValueListenableBuilder<int>(
                       valueListenable: DieuKhienXacThuc.boDemCapNhatHoSo,
-                      builder: (context, _, _) {
+                      builder: (context, capNhat, child) {
                         HoSoUngVien? hoSo =
                             DieuKhienXacThuc.instance.hoSoUngVienHienTai;
                         KetQuaPhanTichPhuHop? phanTich = hoSo == null
@@ -416,6 +417,7 @@ class _ManHinhChiTietViecLamState extends State<ManHinhChiTietViecLam> {
                     ),
                     const SizedBox(height: 10),
                   ],
+                  TheThoiTietKhuVuc(viDo: viec.viDo, kinhDo: viec.kinhDo),
                   _BanDoThuNho(viDo: viec.viDo, kinhDo: viec.kinhDo),
                 ],
               ),

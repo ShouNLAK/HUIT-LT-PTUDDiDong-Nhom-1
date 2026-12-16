@@ -100,6 +100,13 @@ class _ManHinhChiTietTinNhaTuyenDungState
           maNhaTuyenDung: _viecHienTai.maNhaTuyenDung,
         ),
         builder: (context, snapshot) {
+          if (snapshot.hasError && !snapshot.hasData) {
+            return const KhungTrong(
+              tieuDe: 'Không tải được danh sách ứng viên',
+              moTa: 'Vui lòng kiểm tra kết nối mạng hoặc thử lại sau.',
+              bieuTuong: Icons.cloud_off_outlined,
+            );
+          }
           List<DonUngTuyen> ungVien = snapshot.data ?? [];
           return ListView(
             padding: const EdgeInsets.all(16),
@@ -126,7 +133,11 @@ class _ManHinhChiTietTinNhaTuyenDungState
                             ),
                             const SizedBox(width: 8),
                             NhanTrangThai(
-                              nhan: mo ? 'Đang mở' : 'Đã đóng',
+                              nhan: mo
+                                  ? 'Đang mở'
+                                  : (_viecHienTai.daHetHan
+                                        ? 'Hết hạn'
+                                        : 'Đã đóng'),
                               mauChu: mo
                                   ? GiaoDienChung.mauThanhCongTheoTheme(context)
                                   : GiaoDienChung.mauLoiTheoTheme(context),

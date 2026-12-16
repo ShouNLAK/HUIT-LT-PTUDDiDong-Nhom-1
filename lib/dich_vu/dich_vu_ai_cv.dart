@@ -198,37 +198,67 @@ class KetQuaDocCvAi {
     HoSoUngVien hoSoGoc, {
     bool thayTheDanhSach = false,
   }) {
+    List<String> catDanhSach(List<String> nguon, int soLuongToiDa) {
+      List<String> kq = [];
+      for (String muc in nguon) {
+        String sach = muc.trim();
+        if (sach.isEmpty) continue;
+        if (sach.length > 80) {
+          sach = sach.substring(0, 80).trim();
+        }
+        if (sach.isNotEmpty && !kq.contains(sach)) {
+          kq.add(sach);
+        }
+        if (kq.length >= soLuongToiDa) {
+          break;
+        }
+      }
+      return kq;
+    }
+
+    String catChuoi(String nguon, int doDaiToiDa) {
+      String sach = nguon.trim();
+      return sach.length > doDaiToiDa ? sach.substring(0, doDaiToiDa) : sach;
+    }
+
     List<String> viTriTuCv = <String>{
       ...viTriPhuHop,
       if (viTriUngTuyen.isNotEmpty && viTriPhuHop.isEmpty) viTriUngTuyen,
     }.where((e) => e.trim().isNotEmpty).toList();
 
-    List<String> viTriMoi = (thayTheDanhSach && viTriTuCv.isNotEmpty)
-        ? viTriTuCv
-        : <String>{
-            ...hoSoGoc.viTriMongMuon,
-            ...viTriTuCv,
-          }.where((e) => e.trim().isNotEmpty).toList();
+    List<String> viTriMoi = catDanhSach(
+      (thayTheDanhSach && viTriTuCv.isNotEmpty)
+          ? viTriTuCv
+          : [...hoSoGoc.viTriMongMuon, ...viTriTuCv],
+      30,
+    );
 
     List<String> kyNangTuCv = <String>{
       ...kyNang,
       ...ngoaiNgu,
     }.where((e) => e.trim().isNotEmpty).toList();
 
-    List<String> kyNangMoi = (thayTheDanhSach && kyNangTuCv.isNotEmpty)
-        ? kyNangTuCv
-        : <String>{
-            ...hoSoGoc.kyNang,
-            ...kyNangTuCv,
-          }.where((e) => e.trim().isNotEmpty).toList();
+    List<String> kyNangMoi = catDanhSach(
+      (thayTheDanhSach && kyNangTuCv.isNotEmpty)
+          ? kyNangTuCv
+          : [...hoSoGoc.kyNang, ...kyNangTuCv],
+      50,
+    );
 
-    String kinhNghiemMoi = kinhNghiemLamViec.isNotEmpty
-        ? kinhNghiemLamViec.map((e) => e.dinhDangHienThi()).join('\n\n')
-        : hoSoGoc.kinhNghiem;
-    String hocVanMoi = hocVan.isNotEmpty ? hocVan.join('\n') : hoSoGoc.hocVan;
-    String mucTieuMoi = tomTatTiengViet.isNotEmpty
-        ? tomTatTiengViet
-        : hoSoGoc.mucTieuNgheNghiep;
+    String kinhNghiemMoi = catChuoi(
+      kinhNghiemLamViec.isNotEmpty
+          ? kinhNghiemLamViec.map((e) => e.dinhDangHienThi()).join('\n\n')
+          : hoSoGoc.kinhNghiem,
+      3000,
+    );
+    String hocVanMoi = catChuoi(
+      hocVan.isNotEmpty ? hocVan.join('\n') : hoSoGoc.hocVan,
+      2000,
+    );
+    String mucTieuMoi = catChuoi(
+      tomTatTiengViet.isNotEmpty ? tomTatTiengViet : hoSoGoc.mucTieuNgheNghiep,
+      2000,
+    );
 
     String diaDiemMoi = hoSoGoc.diaDiemMongMuon;
     String diaChiSach = diaChi.trim();
@@ -246,6 +276,10 @@ class KetQuaDocCvAi {
           macDinh: 'Làm từ xa',
         );
       }
+    }
+    diaDiemMoi = catChuoi(diaDiemMoi, 100);
+    if (diaDiemMoi.isEmpty) {
+      diaDiemMoi = 'Làm từ xa';
     }
 
     String sdtMoi = _chuanHoaSoDienThoaiTuAi(
